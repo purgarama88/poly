@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Prognoza · Polymarket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F4F0; --surface:#FFFFFF; --surface-2:#FAF9F6; --line:#E4E1DA; --line-strong:#CFCBC2;
+  --ink:#15171C; --ink-2:#3D414B; --muted:#5E636E;
+  --accent:#2B4ACB; --accent-ink:#FFFFFF; --accent-soft:#EAEEFC;
+  --yes:#0B7A4B; --yes-soft:#E5F4EC; --no:#B42318; --no-soft:#FCECEA;
+  --low:#0B7A4B; --low-soft:#E5F4EC; --mid:#8A5A00; --mid-soft:#FBF1DC; --high:#B42318; --high-soft:#FCECEA;
+  --market:#8B909A; --shadow:0 1px 2px rgba(20,22,28,.05),0 4px 16px rgba(20,22,28,.05);
+  --r:12px; --r-sm:8px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0F1115; --surface:#171A20; --surface-2:#1C2027; --line:#2A2F38; --line-strong:#3A404B;
+    --ink:#ECEDEF; --ink-2:#C5C8CE; --muted:#9AA0AA;
+    --accent:#8DA2FF; --accent-ink:#0F1115; --accent-soft:#1E2642;
+    --yes:#4CC38A; --yes-soft:#13291F; --no:#FF8A7E; --no-soft:#331816;
+    --low:#4CC38A; --low-soft:#13291F; --mid:#F0B44C; --mid-soft:#2E2412; --high:#FF8A7E; --high-soft:#331816;
+    --market:#7D838E; --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 var(--s4)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:var(--s3);height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em;font-size:16px}
+.mark{width:26px;height:26px;border-radius:7px;background:var(--ink);display:grid;place-items:center}
+.mark i{display:block;width:12px;height:12px;border-radius:50%;border:2.5px solid var(--bg);border-right-color:transparent;transform:rotate(-45deg)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.02em}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.paper{background:var(--accent-soft);color:var(--accent)}
+.pill.live{background:var(--no-soft);color:var(--no)}
+.spacer{flex:1}
+.meta{color:var(--muted);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.primary:hover{opacity:.9}
+.btn.buy-yes{background:var(--yes);border-color:var(--yes);color:#fff}
+.btn.buy-no{background:var(--no);border-color:var(--no);color:#fff}
+@media (prefers-color-scheme: dark){.btn.buy-yes,.btn.buy-no{color:#0F1115}}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);background:var(--surface-2)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.sm{height:30px;padding:0 10px;font-size:13px}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s3);margin:var(--s5) 0 var(--s4)}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4)}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.01em}
+.kpi .v{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:var(--s1)}
+.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.pos{color:var(--yes)} .neg{color:var(--no)}
+
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:var(--s4);overflow-x:auto}
+.tab{background:none;border:0;padding:12px 14px;color:var(--muted);font-weight:600;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.tab .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:11px;line-height:18px;text-align:center}
+
+/* filters */
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-bottom:var(--s4)}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:3px}
+.seg button{border:0;background:none;height:30px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);font-weight:500}
+.chk input{accent-color:var(--ink);width:16px;height:16px}
+select{font:inherit;font-size:13px;height:36px;padding:0 10px;border-radius:var(--r-sm);border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)}
+
+/* cards */
+.list{display:grid;gap:var(--s3)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card.dim{opacity:.62}
+.c-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s4) var(--s4) 0}
+.tag{font-size:12px;font-weight:600;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+.risk{font-size:12px;font-weight:600;border-radius:6px;padding:1px 8px}
+.risk.low{background:var(--low-soft);color:var(--low)} .risk.medium{background:var(--mid-soft);color:var(--mid)} .risk.high{background:var(--high-soft);color:var(--high)}
+.c-title{margin:0;padding:var(--s2) var(--s4) 0;font-size:17px;}
+.c-title a{display:block;font-weight:600;line-height:1.35;letter-spacing:-.01em;color:var(--ink)}
+.c-sub{padding:2px var(--s4) 0;font-size:13px;color:var(--muted)}
+.c-body{display:grid;grid-template-columns:1fr 300px;gap:var(--s5);padding:var(--s4)}
+@media (max-width:820px){.c-body{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+
+/* probability scale */
+.scale{position:relative;height:64px;margin-top:var(--s1)}
+.track{position:absolute;left:0;right:0;top:26px;height:6px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line)}
+.gap{position:absolute;top:26px;height:6px;border-radius:999px;background:var(--accent);opacity:.25}
+.mk{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:600;white-space:nowrap}
+.mk .lab{height:18px;line-height:18px}
+.mk .pin{width:2px;height:22px;border-radius:2px;margin-top:1px}
+.mk.market{color:var(--muted);top:20px;flex-direction:column-reverse} .mk.market .pin{background:var(--market);height:18px;margin:0 0 1px}
+.mk.adj{color:var(--accent)} .mk.adj .pin{background:var(--accent);width:3px}
+.mk.raw{top:20px} .mk.raw .pin{background:transparent;border-left:2px dashed var(--line-strong);height:18px}
+.mk.raw{color:var(--muted)}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s4);margin-top:var(--s3);font-size:13px;color:var(--ink-2)}
+.legend b{font-weight:700;color:var(--ink)}
+
+/* signal */
+.sig{border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--s4);background:var(--surface-2);display:flex;flex-direction:column;gap:var(--s3)}
+.sig .act{font-size:15px;font-weight:700}
+.sig .act .yes{color:var(--yes)} .sig .act .no{color:var(--no)}
+.sig dl{display:grid;grid-template-columns:1fr auto;gap:4px var(--s3);margin:0;font-size:13px}
+.sig dt{color:var(--muted)} .sig dd{margin:0;font-weight:600;text-align:right}
+.sig .row{display:flex;gap:var(--s2)} .sig .row .btn{flex:1}
+.nosig{font-size:13px;color:var(--muted)}
+
+/* details */
+details.more{border-top:1px solid var(--line)}
+details.more summary{list-style:none;padding:var(--s3) var(--s4);font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;gap:6px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+details.more[open] summary::before{transform:rotate(45deg)}
+.more-in{padding:0 var(--s4) var(--s4);display:grid;grid-template-columns:1.4fr 1fr;gap:var(--s5);font-size:14px;color:var(--ink-2)}
+@media (max-width:820px){.more-in{grid-template-columns:1fr}}
+.more-in h3{margin:0 0 var(--s2);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.more-in p{margin:0 0 var(--s3)}
+.more-in ul{margin:0 0 var(--s3);padding-left:18px}
+.more-in li{margin-bottom:4px}
+.rp{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:14px}
+.tbl th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:10px var(--s3);border-bottom:1px solid var(--line);background:var(--surface-2)}
+.tbl td{padding:12px var(--s3);border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .num{text-align:right;white-space:nowrap}
+.tbl-wrap{overflow-x:auto}
+
+.empty{background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--r);padding:var(--s7) var(--s5);text-align:center;color:var(--muted)}
+.empty h2{color:var(--ink);margin:0 0 var(--s2);font-size:16px}
+.note{font-size:13px;color:var(--muted);margin:var(--s3) 0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s5);margin-bottom:var(--s4)}
+.panel h2{margin:0 0 var(--s3);font-size:15px}
+.grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3)}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.kv{display:flex;justify-content:space-between;gap:var(--s3);font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.kv span:first-child{color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:var(--s4)}
+.login form{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:var(--s6);box-shadow:var(--shadow)}
+.login h1{font-size:20px;margin:var(--s4) 0 var(--s1);letter-spacing:-.01em}
+.login p{color:var(--muted);font-size:14px;margin:0 0 var(--s5)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:var(--s4)}
+.field label{font-size:13px;font-weight:600}
+.field input{height:42px;border-radius:var(--r-sm);border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);padding:0 12px;font:inherit}
+.err{color:var(--no);font-size:13px;min-height:20px}
+
+/* modal */
+dialog{border:0;border-radius:16px;padding:0;max-width:460px;width:calc(100% - 32px);background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(10,12,16,.45)}
+.m-in{padding:var(--s5)}
+.m-in h2{margin:0 0 var(--s1);font-size:18px}
+.m-q{font-size:14px;color:var(--ink-2);margin:0 0 var(--s4)}
+.m-foot{display:flex;gap:var(--s2);justify-content:flex-end;padding:var(--s4) var(--s5);border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 16px 16px}
+.warn{background:var(--no-soft);color:var(--no);border-radius:var(--r-sm);padding:var(--s3);font-size:13px;margin-top:var(--s3)}
+.info{background:var(--accent-soft);color:var(--accent);border-radius:var(--r-sm);padding:var(--s3);font-size:13px;margin-top:var(--s3)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;transition:.2s;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;font-size:14px;font-weight:500;max-width:calc(100% - 32px);z-index:50;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.bad{background:var(--no);color:#fff}
+.skel{height:180px;border-radius:var(--r);background:linear-gradient(90deg,var(--surface) 0%,var(--surface-2) 50%,var(--surface) 100%);background-size:200% 100%;animation:sh 1.2s infinite;border:1px solid var(--line)}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
+@media (max-width:560px){.top .meta,.brand .bt{display:none}.top .wrap{gap:var(--s2)}.kpi .v{font-size:22px}.kpis{gap:var(--s2)}.kpi{padding:var(--s3)}.c-title{font-size:16px}}
+</style>
+</head>
+<body>
+
+<div id="login" class="login" hidden>
+  <form id="loginForm" autocomplete="on">
+    <div class="brand"><span class="mark"><i></i></span>Prognoza</div>
+    <h1>Prijava</h1>
+    <p>Upiši lozinku koju si postavio u Netlifyju kao DASHBOARD_PASSWORD.</p>
+    <div class="field">
+      <label for="pw">Lozinka</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="btn primary" style="width:100%;height:42px" type="submit">Prijavi se</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand"><span class="mark"><i></i></span><span class="bt">Prognoza</span></div>
+      <span id="mode" class="pill paper"><span class="dot"></span>PAPIRNATO</span>
+      <div class="spacer"></div>
+      <span class="meta" id="lastScan"></span>
+      <button class="btn sm" id="scanBtn">Skeniraj sada</button>
+      <button class="btn ghost sm" id="logout">Odjava</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1 class="sr">Prognoza: prilike na Polymarketu</h1>
+    <section class="kpis" aria-label="Pregled">
+      <div class="kpi"><div class="l">Aktivni signali</div><div class="v" id="kSignals">–</div><div class="s" id="kTracked"></div></div>
+      <div class="kpi"><div class="l">Potrošeno danas</div><div class="v" id="kSpent">–</div><div class="s" id="kLimit"></div></div>
+      <div class="kpi"><div class="l">Rezultat (riješeni nalozi)</div><div class="v" id="kPnl">–</div><div class="s" id="kPnlSub"></div></div>
+      <div class="kpi"><div class="l">Točnost (Brier, niže = bolje)</div><div class="v" id="kBrier">–</div><div class="s" id="kBrierSub"></div></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="opps" aria-selected="true">Prilike<span class="n" id="nOpps">0</span></button>
+      <button class="tab" role="tab" data-tab="trades" aria-selected="false">Nalozi<span class="n" id="nTrades">0</span></button>
+      <button class="tab" role="tab" data-tab="acc" aria-selected="false">Točnost</button>
+      <button class="tab" role="tab" data-tab="sys" aria-selected="false">Sustav</button>
+    </nav>
+
+    <section id="tab-opps">
+      <div class="filters">
+        <div class="seg" role="group" aria-label="Rizik" id="riskSeg">
+          <button data-v="low" aria-pressed="true">Najniži rizik</button>
+          <button data-v="medium" aria-pressed="false">Do srednjeg</button>
+          <button data-v="all" aria-pressed="false">Svi</button>
+        </div>
+        <select id="catSel" aria-label="Kategorija">
+          <option value="">Sve kategorije</option>
+          <option value="economy">Ekonomija / Fed</option>
+          <option value="politics">Politika</option>
+          <option value="crypto">Kripto</option>
+          <option value="sports">Sport</option>
+          <option value="esports">Esport</option>
+        </select>
+        <select id="sortSel" aria-label="Sortiranje">
+          <option value="risk">Sortiraj: najmanji rizik</option>
+          <option value="edge">Sortiraj: najveća prednost</option>
+          <option value="ev">Sortiraj: očekivani povrat</option>
+          <option value="end">Sortiraj: najskorije rješavanje</option>
+        </select>
+        <label class="chk"><input type="checkbox" id="onlySig" checked> Samo sa signalom</label>
+        <label class="chk"><input type="checkbox" id="showDismissed"> Prikaži odbijene</label>
+      </div>
+      <div class="list" id="oppList"><div class="skel"></div><div class="skel"></div></div>
+    </section>
+
+    <section id="tab-trades" hidden>
+      <div class="tbl-wrap"><table class="tbl" id="tradeTbl"></table></div>
+      <p class="note">Papirnati nalozi se ne šalju na Polymarket. Rezultat se računa kad se tržište riješi.</p>
+    </section>
+
+    <section id="tab-acc" hidden>
+      <div class="panel">
+        <h2>Je li sustav bolji od tržišta?</h2>
+        <div class="grid2">
+          <div class="kv"><span>Model (sirova procjena)</span><b id="bModel">–</b></div>
+          <div class="kv"><span>Prilagođena procjena</span><b id="bAdj">–</b></div>
+          <div class="kv"><span>Tržište</span><b id="bMkt">–</b></div>
+        </div>
+        <p class="note" id="accNote">Brier score mjeri koliko su vjerojatnosti bile točne: 0 je savršeno, 0,25 je razina bacanja novčića. Sustav ima stvarnu prednost samo ako je prilagođena procjena dosljedno niža (bolja) od tržišta na barem 50 riješenih tržišta.</p>
+      </div>
+      <div class="tbl-wrap"><table class="tbl" id="accTbl"></table></div>
+    </section>
+
+    <section id="tab-sys" hidden>
+      <div class="panel"><h2>Postavke</h2><div id="cfgList"></div>
+        <p class="note">Postavke se mijenjaju u Netlifyju: Site configuration → Environment variables, nakon čega treba ponovo deployati.</p></div>
+      <div class="panel"><h2>Pristup s lokacije servera</h2><div id="geo" class="note">Provjeravam…</div></div>
+      <div class="panel"><h2>Zadnja skeniranja</h2><div class="tbl-wrap"><table class="tbl" id="scanTbl"></table></div></div>
+    </section>
+  </main>
+  <footer class="wrap">Procjene su statističke, ne garancija. Kupnja se izvršava samo nakon tvoje potvrde.</footer>
+</div>
+
+<dialog id="buyDlg">
+  <form method="dialog" id="buyForm">
+    <div class="m-in">
+      <h2 id="bTitle">Potvrdi kupnju</h2>
+      <p class="m-q" id="bQ"></p>
+      <div class="field">
+        <label for="bUsd">Iznos (USD)</label>
+        <input id="bUsd" type="number" min="1" step="0.01" inputmode="decimal" required>
+      </div>
+      <div id="bCalc"></div>
+      <div id="bWarn"></div>
+      <div class="err" id="bErr" role="alert"></div>
+    </div>
+    <div class="m-foot">
+      <button class="btn" value="cancel" formnovalidate>Odustani</button>
+      <button class="btn primary" id="bOk" value="ok">Potvrdi</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = (u) => /^https:\/\//i.test(u || '') ? u : '#';
+  const pct = (p, d = 0) => p == null ? '–' : (p * 100).toFixed(d).replace('.', ',') + ' %';
+  const usd = (n) => n == null ? '–' : (n < 0 ? '−' : '') + '$' + Math.abs(n).toFixed(2).replace('.', ',');
+  const big = (n) => '$' + (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mil.' : n >= 1e3 ? Math.round(n / 1e3) + ' tis.' : Math.round(n));
+  const cents = (p) => p == null ? '–' : (p * 100).toFixed(1).replace('.', ',') + ' ¢';
+  const pb = (x) => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1).replace('.', ',') + ' pb';
+  const CAT = { economy: 'Ekonomija', politics: 'Politika', crypto: 'Kripto', sports: 'Sport', esports: 'Esport' };
+  const RISK = { low: 'Nizak rizik', medium: 'Srednji rizik', high: 'Visok rizik' };
+  const CONF = { low: 'niska', medium: 'srednja', high: 'visoka' };
+  const rel = (iso) => {
+    const d = (new Date(iso) - Date.now()) / 864e5;
+    if (d < 0) return 'završeno';
+    if (d < 1) return `za ${Math.max(1, Math.round(d * 24))} h`;
+    return `za ${Math.round(d)} ${Math.round(d) === 1 ? 'dan' : 'dana'}`;
+  };
+  const ago = (iso) => {
+    if (!iso) return 'nikad';
+    const m = (Date.now() - new Date(iso)) / 6e4;
+    if (m < 1) return 'upravo';
+    if (m < 60) return `prije ${Math.round(m)} min`;
+    if (m < 1440) return `prije ${Math.round(m / 60)} h`;
+    return `prije ${Math.round(m / 1440)} d`;
+  };
+
+  let token = '';
+  try { token = sessionStorage.getItem('pp_token') || ''; } catch {}
+  let markets = [], stats = null;
+  const ui = { risk: 'low', cat: '', sort: 'risk', onlySig: true, showDismissed: false };
+  try { Object.assign(ui, JSON.parse(localStorage.getItem('pp_ui') || '{}')); } catch {}
+  const saveUi = () => { try { localStorage.setItem('pp_ui', JSON.stringify(ui)); } catch {} };
+
+  async function api(path, opts = {}) {
+    const res = await fetch('/api/' + path, {
+      ...opts,
+      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', ...(opts.headers || {}) },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) { showLogin('Sesija je istekla ili je lozinka kriva.'); throw new Error('401'); }
+    if (!res.ok) throw new Error(data.error || data.message || `Greška ${res.status}`);
+    return data;
+  }
+
+  function toast(msg, bad = false) {
+    const t = $('#toast');
+    t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
+    clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = 'toast'), 4200);
+  }
+
+  function showLogin(err = '') {
+    $('#app').hidden = true; $('#login').hidden = false;
+    $('#loginErr').textContent = err; $('#pw').focus();
+  }
+
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    token = $('#pw').value;
+    try {
+      await api('stats');
+      try { sessionStorage.setItem('pp_token', token); } catch {}
+      $('#login').hidden = true; $('#app').hidden = false;
+      load();
+    } catch (err) { if (err.message !== '401') $('#loginErr').textContent = err.message; }
+  });
+  $('#logout').onclick = () => { try { sessionStorage.removeItem('pp_token'); } catch {} token = ''; showLogin(); };
+
+  // tabs
+  document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
+    document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === b));
+    ['opps', 'trades', 'acc', 'sys'].forEach((t) => $('#tab-' + t).hidden = t !== b.dataset.tab);
+    if (b.dataset.tab === 'sys') loadSys();
+  });
+
+  // filters
+  const syncFilters = () => {
+    document.querySelectorAll('#riskSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === ui.risk));
+    $('#catSel').value = ui.cat; $('#sortSel').value = ui.sort;
+    $('#onlySig').checked = ui.onlySig; $('#showDismissed').checked = ui.showDismissed;
+  };
+  document.querySelectorAll('#riskSeg button').forEach((b) => b.onclick = () => { ui.risk = b.dataset.v; saveUi(); syncFilters(); renderOpps(); });
+  $('#catSel').onchange = (e) => { ui.cat = e.target.value; saveUi(); renderOpps(); };
+  $('#sortSel').onchange = (e) => { ui.sort = e.target.value; saveUi(); renderOpps(); };
+  $('#onlySig').onchange = (e) => { ui.onlySig = e.target.checked; saveUi(); renderOpps(); };
+  $('#showDismissed').onchange = (e) => { ui.showDismissed = e.target.checked; saveUi(); renderOpps(); };
+
+  $('#scanBtn').onclick = async () => {
+    const b = $('#scanBtn'); b.disabled = true;
+    try { const r = await api('scan', { method: 'POST' }); toast(r.message); setTimeout(load, 90_000); }
+    catch (e) { toast(e.message, true); }
+    finally { setTimeout(() => (b.disabled = false), 5000); }
+  };
+
+  async function load() {
+    try {
+      [markets, stats] = await Promise.all([api('markets'), api('stats')]);
+      renderHeader(); renderOpps(); renderTrades(); renderAcc();
+    } catch (e) { if (e.message !== '401') toast(e.message, true); }
+  }
+
+  function renderHeader() {
+    const c = stats.config;
+    const m = $('#mode');
+    m.className = 'pill ' + (c.tradingEnabled ? 'live' : 'paper');
+    m.innerHTML = '<span class="dot"></span>' + (c.tradingEnabled ? 'UŽIVO' : 'PAPIRNATO');
+    m.title = c.tradingEnabled ? 'Kupnje se šalju na Polymarket pravim novcem' : 'Kupnje se samo bilježe (TRADING_ENABLED=false)';
+    $('#lastScan').textContent = 'Zadnje skeniranje: ' + ago(stats.lastScan?.finishedAt || stats.lastScan?.startedAt);
+    $('#kSignals').textContent = stats.counts.signals;
+    $('#kTracked').textContent = `${stats.counts.tracked} praćenih tržišta`;
+    const spent = c.tradingEnabled ? stats.money.spentTodayLive : stats.money.spentTodayPaper;
+    $('#kSpent').textContent = usd(spent);
+    $('#kLimit').textContent = `dnevni limit ${usd(c.dailyLimitUsd)} · maks. ${usd(c.maxBetUsd)} po okladi`;
+    const pnl = c.tradingEnabled ? stats.money.pnlLive : stats.money.pnlPaper;
+    const inv = c.tradingEnabled ? stats.money.investedResolvedLive : stats.money.investedResolvedPaper;
+    $('#kPnl').textContent = usd(pnl);
+    $('#kPnl').className = 'v ' + (pnl > 0 ? 'pos' : pnl < 0 ? 'neg' : '');
+    $('#kPnlSub').textContent = inv ? `na ${usd(inv)} uloženo · ${c.tradingEnabled ? 'uživo' : 'papirnato'}` : 'još nema riješenih naloga';
+    const a = stats.accuracy;
+    $('#kBrier').textContent = a.brierAdjusted == null ? '–' : a.brierAdjusted.toFixed(3).replace('.', ',');
+    $('#kBrierSub').textContent = a.n ? `tržište ${a.brierMarket.toFixed(3).replace('.', ',')} · ${a.n} riješenih` : 'čeka riješena tržišta';
+    $('#nTrades').textContent = stats.trades.length;
+  }
+
+  const order = { low: 0, medium: 1, high: 2 };
+  function visibleMarkets() {
+    let list = markets.filter((m) => m.status !== 'bought' && !m.resolved);
+    if (!ui.showDismissed) list = list.filter((m) => m.status !== 'dismissed');
+    if (ui.onlySig) list = list.filter((m) => m.signal && !m.signal.blocked);
+    if (ui.risk !== 'all') list = list.filter((m) => order[m.risk?.level] <= order[ui.risk]);
+    if (ui.cat) list = list.filter((m) => m.category === ui.cat);
+    const s = {
+      risk: (a, b) => (a.risk?.score ?? 99) - (b.risk?.score ?? 99),
+      edge: (a, b) => (b.signal?.edge ?? -1) - (a.signal?.edge ?? -1),
+      ev: (a, b) => (b.signal?.ev ?? -1) - (a.signal?.ev ?? -1),
+      end: (a, b) => new Date(a.endDate) - new Date(b.endDate),
+    }[ui.sort];
+    return list.sort(s);
+  }
+
+  function scaleHtml(m) {
+    const mk = (cls, p, lab) => `<div class="mk ${cls}" style="left:${(p * 100).toFixed(1)}%"><span class="lab">${lab}</span><span class="pin"></span></div>`;
+    const lo = Math.min(m.mid, m.pAdj), hi = Math.max(m.mid, m.pAdj);
+    const rawFar = Math.abs(m.analysis.probabilityYes - m.pAdj) > 0.04 && Math.abs(m.analysis.probabilityYes - m.mid) > 0.04;
+    return `<div class="scale" role="img" aria-label="Tržište ${pct(m.mid)}, procjena ${pct(m.pAdj)}">
+        <div class="track"></div>
+        <div class="gap" style="left:${lo * 100}%;width:${(hi - lo) * 100}%"></div>
+        ${rawFar ? mk('raw', m.analysis.probabilityYes, '') : ''}
+        ${mk('market', m.mid, 'Tržište')}
+        ${mk('adj', m.pAdj, 'Procjena')}
+      </div>
+      <div class="ticks"><span>0 %</span><span>25 %</span><span>50 %</span><span>75 %</span><span>100 %</span></div>
+      <div class="legend">
+        <span>Tržište za DA: <b>${pct(m.mid, 1)}</b></span>
+        <span>Procjena: <b style="color:var(--accent)">${pct(m.pAdj, 1)}</b></span>
+        <span>Model (sirovo): <b>${pct(m.analysis.probabilityYes)}</b> · pouzdanost ${CONF[m.analysis.confidence]}</span>
+      </div>`;
+  }
+
+  function signalHtml(m) {
+    const s = m.signal;
+    if (!s) return `<div class="sig"><div class="nosig">Nema signala. Razlika procjene i cijene je manja od minimuma (${pct(stats.config.minEdge)}).</div>
+      <div class="row"><button class="btn sm" data-dismiss="${esc(m.id)}">${m.status === 'dismissed' ? 'Vrati' : 'Sakrij'}</button></div></div>`;
+    const yes = s.side === 'YES';
+    const payout = s.shares;
+    return `<div class="sig">
+      <div class="act">Kupi <span class="${yes ? 'yes' : 'no'}">${yes ? 'DA' : 'NE'}</span> po ${cents(s.ask)}</div>
+      <dl>
+        <dt>Procjena za ${yes ? 'DA' : 'NE'}</dt><dd>${pct(s.prob, 1)}</dd>
+        <dt>Prednost</dt><dd>${pb(s.edge)}</dd>
+        <dt>Očekivani povrat</dt><dd class="${s.ev > 0 ? 'pos' : ''}">${pct(s.ev)}</dd>
+        <dt>Predloženi ulog</dt><dd>${usd(s.stakeUsd)}</dd>
+        <dt>Isplata ako je točno</dt><dd>${usd(payout)}</dd>
+      </dl>
+      ${s.blocked ? `<div class="nosig">${esc(s.blocked)}</div>` : ''}
+      <div class="row">
+        <button class="btn ${yes ? 'buy-yes' : 'buy-no'}" data-buy="${esc(m.id)}" ${s.blocked || m.status !== 'open' ? 'disabled' : ''}>Kupi ${usd(s.stakeUsd)}</button>
+        <button class="btn" data-dismiss="${esc(m.id)}">${m.status === 'dismissed' ? 'Vrati' : 'Odbij'}</button>
+      </div>
+    </div>`;
+  }
+
+  function cardHtml(m) {
+    const a = m.analysis;
+    const srcs = a.sources.map((s) => `<li><a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join('');
+    const facts = a.keyFactors.map((f) => `<li>${esc(f)}</li>`).join('');
+    const rparts = m.risk.parts.map((p) => `<div class="rp"><span>${esc(p.label)}</span><b>+${p.pts}</b></div>`).join('');
+    return `<article class="card ${m.status === 'dismissed' ? 'dim' : ''}">
+      <div class="c-head">
+        <span class="tag">${esc(CAT[m.category] || m.category)}</span>
+        <span class="risk ${m.risk.level}" title="Ocjena rizika ${m.risk.score}/100">${RISK[m.risk.level]} · ${m.risk.score}</span>
+        <span class="meta">Rješava se ${rel(m.endDate)} · analiza ${ago(m.analyzedAt)}</span>
+      </div>
+      <h2 class="c-title"><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener noreferrer">${esc(m.question)}</a></h2>
+      ${m.eventTitle && m.eventTitle !== m.question ? `<div class="c-sub">${esc(m.eventTitle)}</div>` : ''}
+      <div class="c-body">
+        <div>${scaleHtml(m)}</div>
+        ${signalHtml(m)}
+      </div>
+      <details class="more">
+        <summary>Obrazloženje, izvori i rizik</summary>
+        <div class="more-in">
+          <div>
+            <h3>Obrazloženje</h3><p>${esc(a.reasoning)}</p>
+            ${a.baseRate ? `<h3>Osnovna stopa</h3><p>${esc(a.baseRate)}</p>` : ''}
+            ${facts ? `<h3>Ključni faktori</h3><ul>${facts}</ul>` : ''}
+            <h3>Izvori</h3>${srcs ? `<ul>${srcs}</ul>` : '<p>Nema provjerenih izvora. Budi oprezan.</p>'}
+          </div>
+          <div>
+            <h3>Sastav rizika (${m.risk.score}/100)</h3>${rparts}
+            <p class="note">Volumen 24 h: ${big(m.volume24h)} · likvidnost: ${big(m.liquidity)}</p>
+          </div>
+        </div>
+      </details>
+    </article>`;
+  }
+
+  function renderOpps() {
+    const list = visibleMarkets();
+    $('#nOpps').textContent = markets.filter((m) => m.status === 'open' && m.signal && !m.signal.blocked && !m.resolved).length;
+    if (!markets.length) {
+      $('#oppList').innerHTML = `<div class="empty"><h2>Još nema analiza</h2>Klikni „Skeniraj sada“ ili pričekaj automatsko skeniranje. Prva analiza traje nekoliko minuta.</div>`;
+      return;
+    }
+    if (!list.length) {
+      $('#oppList').innerHTML = `<div class="empty"><h2>Nema prilika za ove filtre</h2>Prikaži i viši rizik ili isključi „Samo sa signalom“. Ako nema signala, sustav nije našao dovoljno veliku razliku, a to je u redu.</div>`;
+      return;
+    }
+    $('#oppList').innerHTML = list.map(cardHtml).join('');
+  }
+
+  function renderTrades() {
+    const t = stats.trades;
+    if (!t.length) { $('#tradeTbl').innerHTML = '<tr><td class="note" style="text-align:center;padding:32px">Još nema naloga.</td></tr>'; return; }
+    const res = { open: 'Otvoreno', won: 'Dobitak', lost: 'Gubitak' };
+    $('#tradeTbl').innerHTML = `<thead><tr><th>Datum</th><th>Tržište</th><th>Strana</th><th class="num">Iznos</th><th class="num">Cijena</th><th>Način</th><th>Ishod</th><th class="num">Rezultat</th></tr></thead><tbody>` +
+      t.map((x) => `<tr>
+        <td>${new Date(x.at).toLocaleString('hr-HR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
+        <td><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.question)}</a></td>
+        <td class="${x.side === 'YES' ? 'pos' : 'neg'}"><b>${x.side === 'YES' ? 'DA' : 'NE'}</b></td>
+        <td class="num">${usd(x.usd)}</td><td class="num">${cents(x.expectedPrice)}</td>
+        <td>${x.mode === 'live' ? 'Uživo' : 'Papirnato'}</td><td>${res[x.result]}</td>
+        <td class="num ${x.pnl > 0 ? 'pos' : x.pnl < 0 ? 'neg' : ''}"><b>${x.pnl == null ? '–' : usd(x.pnl)}</b></td></tr>`).join('') + '</tbody>';
+  }
+
+  function renderAcc() {
+    const a = stats.accuracy;
+    const f = (v) => v == null ? '–' : v.toFixed(3).replace('.', ',');
+    $('#bModel').textContent = f(a.brierModel); $('#bAdj').textContent = f(a.brierAdjusted); $('#bMkt').textContent = f(a.brierMarket);
+    if (!a.rows.length) { $('#accTbl').innerHTML = '<tr><td class="note" style="text-align:center;padding:32px">Još nema riješenih tržišta. Točnost se počinje mjeriti kad se prva praćena tržišta zatvore.</td></tr>'; return; }
+    $('#accTbl').innerHTML = `<thead><tr><th>Tržište</th><th class="num">Tržište</th><th class="num">Procjena</th><th>Ishod</th></tr></thead><tbody>` +
+      a.rows.map((r) => `<tr><td>${esc(r.question)}</td><td class="num">${pct(r.market)}</td><td class="num">${pct(r.pAdj)}</td><td><b class="${r.outcome ? 'pos' : 'neg'}">${r.outcome ? 'DA' : 'NE'}</b></td></tr>`).join('') + '</tbody>';
+  }
+
+  async function loadSys() {
+    try {
+      const s = await api('status');
+      const c = s.config;
+      const rows = [
+        ['Način', c.tradingEnabled ? 'Uživo (pravi novac)' : 'Papirnato'],
+        ['Novčanik povezan', c.walletConfigured ? 'Da' : 'Ne'],
+        ['AI model', c.aiConfigured ? c.model : 'Nije postavljen AI ključ (ANTHROPIC_API_KEY ili OPENAI_API_KEY)'],
+        ['Bankroll / maks. po okladi / dnevno', `${usd(c.bankrollUsd)} / ${usd(c.maxBetUsd)} / ${usd(c.dailyLimitUsd)}`],
+        ['Min. prednost / dopušteni pomak cijene', `${pct(c.minEdge)} / ${pct(c.maxSlippage)}`],
+        ['Kategorije', c.categories.map((x) => CAT[x] || x).join(', ')],
+        ['Skeniranje', `${c.scanMode}, svakih ${c.scanIntervalHours} h, do ${c.maxAnalysesPerRun} analiza`],
+      ];
+      $('#cfgList').innerHTML = rows.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+      const g = s.geoblock || {};
+      $('#geo').innerHTML = g.error ? `Provjera nije uspjela: ${esc(g.error)}`
+        : `${g.blocked ? '<b class="neg">Blokirano</b>' : '<b class="pos">Dopušteno</b>'} za IP servera${g.country ? ` (${esc(g.country)}${g.region ? ', ' + esc(g.region) : ''})` : ''}. Ovo provjerava lokaciju Netlify funkcije, ne tvoju.`;
+      $('#scanTbl').innerHTML = s.scanLog.length ? `<thead><tr><th>Početak</th><th class="num">Kandidata</th><th class="num">Analizirano</th><th class="num">Riješeno</th><th>Greške</th></tr></thead><tbody>` +
+        s.scanLog.map((l) => `<tr><td>${new Date(l.startedAt).toLocaleString('hr-HR')}</td><td class="num">${l.candidates}</td><td class="num">${l.analyzed.length}</td><td class="num">${l.resolved}</td><td class="mono">${esc(l.errors.join(' | ').slice(0, 300)) || '–'}</td></tr>`).join('') + '</tbody>'
+        : '<tr><td class="note" style="text-align:center;padding:24px">Još nema skeniranja.</td></tr>';
+    } catch (e) { if (e.message !== '401') toast(e.message, true); }
+  }
+
+  // kupnja / odbijanje
+  let buying = null;
+  $('#oppList').addEventListener('click', async (e) => {
+    const d = e.target.closest('[data-dismiss]');
+    if (d) {
+      try { await api('dismiss', { method: 'POST', body: JSON.stringify({ id: d.dataset.dismiss }) }); await load(); }
+      catch (err) { toast(err.message, true); }
+      return;
+    }
+    const b = e.target.closest('[data-buy]');
+    if (!b) return;
+    buying = markets.find((m) => m.id === b.dataset.buy);
+    if (!buying) return;
+    const s = buying.signal, c = stats.config;
+    $('#bTitle').textContent = `Kupi ${s.side === 'YES' ? 'DA' : 'NE'} po ${cents(s.ask)}`;
+    $('#bQ').textContent = buying.question;
+    $('#bUsd').value = s.stakeUsd.toFixed(2); $('#bUsd').max = c.maxBetUsd;
+    $('#bErr').textContent = '';
+    $('#bWarn').innerHTML = c.tradingEnabled
+      ? `<div class="warn"><b>Pravi novac.</b> Nalog se šalje na Polymarket. Ako se cijena u međuvremenu pomaknula više od ${pct(c.maxSlippage)}, kupnja se odbija.</div>`
+      : `<div class="info">Papirnati način: kupnja se samo bilježi radi mjerenja rezultata.</div>`;
+    calc(); $('#buyDlg').showModal();
+  });
+  function calc() {
+    const s = buying.signal, v = Number($('#bUsd').value) || 0;
+    const sh = v / s.ask;
+    $('#bCalc').innerHTML = `<div class="kv"><span>Približno dionica</span><b>${sh.toFixed(2).replace('.', ',')}</b></div>
+      <div class="kv"><span>Isplata ako je točno</span><b class="pos">${usd(sh)}</b></div>
+      <div class="kv"><span>Gubitak ako nije</span><b class="neg">${usd(-v)}</b></div>`;
+  }
+  $('#bUsd').addEventListener('input', calc);
+  $('#buyForm').addEventListener('submit', async (e) => {
+    if (e.submitter?.value !== 'ok') return;
+    e.preventDefault();
+    const ok = $('#bOk'); ok.disabled = true; $('#bErr').textContent = '';
+    try {
+      const r = await api('execute', { method: 'POST', body: JSON.stringify({ id: buying.id, usd: Number($('#bUsd').value), confirm: true }) });
+      $('#buyDlg').close();
+      toast(r.trade.mode === 'live' ? `Nalog izvršen: ${usd(r.trade.usd)}` : `Zabilježeno (papirnato): ${usd(r.trade.usd)}`);
+      await load();
+    } catch (err) { if (err.message !== '401') $('#bErr').textContent = err.message; }
+    finally { ok.disabled = false; }
+  });
+
+  syncFilters();
+  if (token) { $('#app').hidden = false; load(); } else showLogin();
+  setInterval(() => { if (token && !document.hidden) load(); }, 5 * 60_000);
+})();
+</script>
+</body>
+</html>

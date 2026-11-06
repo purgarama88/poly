@@ -3,7 +3,7 @@
 Sustav svakih nekoliko sati:
 
 1. povuče aktivna tržišta s Polymarketa u odabranim kategorijama (ekonomija/Fed, politika, kripto, sport, esport),
-2. za svako tržište pusti Claude da pretraži **samo pouzdane izvore** (Reuters, AP, BBC, Fed, BLS, Liquipedia, ESPN…) i procijeni vjerojatnost, **bez da vidi cijenu na tržištu**,
+2. za svako tržište pusti AI (Claude ili OpenAI) da pretraži **samo pouzdane izvore** (Reuters, AP, BBC, Fed, BLS, Liquipedia, ESPN…) i procijeni vjerojatnost, **bez da vidi cijenu na tržištu**,
 3. procjenu konzervativno "povuče" prema tržištu ovisno o pouzdanosti,
 4. izračuna prednost, očekivani povrat, predloženi ulog (¼ Kelly) i **ocjenu rizika 0–100**,
 5. sve prikaže u dashboardu, gdje ti jednim klikom **odobriš ili odbiješ** kupnju.
@@ -46,8 +46,11 @@ Netlify → *Site configuration → Environment variables*. Nakon svake promjene
 | Varijabla | Obavezno | Opis |
 |---|---|---|
 | `DASHBOARD_PASSWORD` | da | Lozinka za dashboard. Dugačka i jedinstvena, jer tko je zna, može odobravati kupnje. |
-| `ANTHROPIC_API_KEY` | da | Ključ s console.anthropic.com |
+| `ANTHROPIC_API_KEY` | jedan od dva | Ključ s console.anthropic.com |
+| `OPENAI_API_KEY` | jedan od dva | Ključ s platform.openai.com |
+| `AI_PROVIDER` | ne | `auto` (zadano: Anthropic ako postoji, inače OpenAI), `anthropic` ili `openai` |
 | `CLAUDE_MODEL` | ne | Zadano `claude-sonnet-5-5` |
+| `OPENAI_MODEL` | ne | Zadano `gpt-5`. Model mora podržavati web_search alat. |
 | `TRADING_ENABLED` | ne | `false` (zadano) = papirnato. `true` = pravi nalozi. |
 | `POLY_PRIVATE_KEY` | za live | Privatni ključ novčanika (vidi dolje) |
 | `POLY_FUNDER_ADDRESS` | za live | Adresa Polymarket novčanika s USDC-om |
@@ -77,6 +80,12 @@ Provjeri i Polymarketove uvjete korištenja za Hrvatsku.
 Skeniranje koristi background funkciju (do 15 min), jer jedna AI analiza s pretraživanjem traje 20–60 s.
 Ako tvoj Netlify plan nema background funkcije, postavi `SCAN_MODE=inline`. Sustav će tada svakih 20 minuta analizirati jedno tržište, uz kraće vrijeme i manje pretraga.
 
+## AI: Anthropic ili OpenAI
+
+Dovoljan je jedan ključ. Ako upišeš oba, koristi se Anthropic, osim ako ne postaviš `AI_PROVIDER=openai`.
+Kod OpenAI-ja sustav pokušava ograničiti pretraživanje na pouzdane domene. Ako API to ne prihvati, pretražuje bez ograničenja, ali u procjenu i dalje ulaze samo izvori s popisa pouzdanih domena.
+Koji se AI trenutno koristi vidiš u dashboardu pod **Sustav → AI model**.
+
 ## Polymarket novčanik (samo za pravo trgovanje)
 
 - **Napravi zaseban račun ili novčanik samo za ovaj sustav**, s malim iznosom USDC-a. Nikad ne koristi glavni novčanik.
@@ -96,7 +105,7 @@ Filtar **Najniži rizik** (zadani) prikazuje prilike s ocjenom rizika ≤ 30. To
 ## Troškovi
 
 - Netlify: besplatni plan je obično dovoljan, osim background funkcija i izbora regije (ovisi o planu).
-- Claude API: jedna analiza s pretraživanjem košta približno $0,03–0,15. Uz 6 analiza svaka 4 sata to je oko $1–4 dnevno. Smanji `MAX_ANALYSES_PER_RUN` ili povećaj `SCAN_INTERVAL_HOURS` za manji trošak.
+- AI API (Claude ili OpenAI): jedna analiza s pretraživanjem košta približno $0,03–0,15. Uz 6 analiza svaka 4 sata to je oko $1–4 dnevno. Smanji `MAX_ANALYSES_PER_RUN` ili povećaj `SCAN_INTERVAL_HOURS` za manji trošak.
 
 ## Testovi
 
