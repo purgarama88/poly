@@ -7,6 +7,7 @@ import { brier } from '../../lib/risk.mjs';
 import { geoblockStatus } from '../../lib/polymarket.mjs';
 import { runScan } from '../../lib/scan.mjs';
 import { withLease } from '../../lib/lease.mjs';
+import { getPaperPortfolio, placePaperOrder, refreshPaperQuotes } from '../../lib/paper.mjs';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
@@ -79,6 +80,16 @@ export default async (req) => {
   if (!isAuthorized(req, cfg)) return json({ error: 'Neispravna lozinka' }, 401);
 
   try {
+    // Paper Trading je potpuno odvojen od stvarnih Polymarket naloga.
+    if (req.method === 'GET' && route === 'paper') return json(await getPaperPortfolio());
+    if (req.method === 'POST' && route === 'paper/execute') {
+      const body = await req.json();
+      if (body.confirm !== true) return json({ error: 'Potrebna je izričita potvrda simuliranog naloga.' }, 400);
+      if (!body.id) return json({ error: 'Nedostaje tržište.' }, 400);
+      return json(await placePaperOrder(String(body.id), body.usd, cfg));
+    }
+    if (req.method === 'POST' && route === 'paper/refresh') return json(await refreshPaperQuotes());
+
     if (req.method === 'GET' && route === 'markets') {
       const markets = await listJSON('market/');
       return json(markets.map(slim).sort((a, b) => (b.analyzedAt || '').localeCompare(a.analyzedAt || '')));

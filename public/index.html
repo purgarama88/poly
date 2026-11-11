@@ -82,6 +82,34 @@ button{font:inherit;cursor:pointer}
 .scan-monitor .scan-estimate strong{color:var(--ink)}
 .scan-monitor .scan-error{color:var(--no);font-size:13px;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.scan-monitor .progress-fill{animation:none!important}}
+
+/* Paper Trading i dostupni tooltipovi (miš, dodir, tipkovnica). */
+.paper-head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.paper-head h2{font-size:19px;margin:0}
+.paper-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 18px}
+.paper-stat{padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.paper-stat .value{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.paper-stat .stat-label{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.paper-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.paper-hint{color:var(--muted);font-size:12px}
+.paper-positions{margin-bottom:20px}
+.paper-chart{width:100%;min-height:148px;padding:8px 0}
+.paper-chart svg{width:100%;height:145px;display:block}
+.paper-proposals{display:grid;gap:10px}
+.paper-proposal{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid var(--line);border-radius:9px;flex-wrap:wrap}
+.paper-proposal .meta{font-size:12px}
+.paper-settings{display:flex;flex-wrap:wrap;gap:10px 24px;color:var(--ink-2);font-size:13px}
+.paper-settings>span{display:inline-flex;gap:4px;align-items:center}
+.hint{position:relative;display:inline-flex;vertical-align:middle;z-index:1}
+.hint summary{display:inline-grid;place-items:center;width:17px;height:17px;border:1px solid var(--line-strong);border-radius:50%;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;list-style:none;user-select:none;background:var(--surface)}
+.hint summary::-webkit-details-marker{display:none}
+.hint summary:focus-visible{outline:2px solid var(--accent)}
+.hint[open]{z-index:15}
+.hint>span{position:absolute;z-index:16;top:24px;left:0;min-width:200px;max-width:min(290px,85vw);width:max-content;padding:10px 12px;border:1px solid var(--line-strong);border-radius:8px;box-shadow:var(--shadow);background:var(--surface);color:var(--ink);font:normal 12px/1.5 'IBM Plex Sans',sans-serif;white-space:normal}
+.tbl th .hint{margin-left:3px}
+@media(max-width:820px){.paper-kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.paper-kpis{grid-template-columns:1fr 1fr}.paper-stat .value{font-size:19px}.hint>span{left:auto;right:-36px}}
+
 /* tabs */
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:var(--s4);overflow-x:auto}
 .tab{background:none;border:0;padding:12px 14px;color:var(--muted);font-weight:600;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
@@ -236,14 +264,15 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
       <div class="scan-error" id="scanError" hidden></div>
     </section>
     <section class="kpis" aria-label="Pregled">
-      <div class="kpi"><div class="l">Aktivni signali</div><div class="v" id="kSignals">–</div><div class="s" id="kTracked"></div></div>
-      <div class="kpi"><div class="l">Potrošeno danas</div><div class="v" id="kSpent">–</div><div class="s" id="kLimit"></div></div>
-      <div class="kpi"><div class="l">Rezultat (riješeni nalozi)</div><div class="v" id="kPnl">–</div><div class="s" id="kPnlSub"></div></div>
-      <div class="kpi"><div class="l">Točnost (Brier, niže = bolje)</div><div class="v" id="kBrier">–</div><div class="s" id="kBrierSub"></div></div>
+      <div class="kpi"><div class="l">Aktivni signali <details class="hint"><summary aria-label="Objašnjenje">?</summary><span>AI analize s preporukom koju sustav smatra dovoljno zanimljivom. Nisu izvršeni nalozi.</span></details></div><div class="v" id="kSignals">–</div><div class="s" id="kTracked"></div></div>
+      <div class="kpi"><div class="l">Potrošeno danas <details class="hint"><summary aria-label="Objašnjenje">?</summary><span>Iznos potvrđenih naloga u staroj evidenciji; novi virtualni portfelj ima zasebne limite.</span></details></div><div class="v" id="kSpent">–</div><div class="s" id="kLimit"></div></div>
+      <div class="kpi"><div class="l">Rezultat (riješeni nalozi) <details class="hint"><summary aria-label="Objašnjenje">?</summary><span>Dobit ili gubitak starih naloga čija su tržišta razriješena.</span></details></div><div class="v" id="kPnl">–</div><div class="s" id="kPnlSub"></div></div>
+      <div class="kpi"><div class="l">Točnost (Brier, niže = bolje) <details class="hint"><summary aria-label="Objašnjenje">?</summary><span>Mjeri kvalitetu predviđenih vjerojatnosti. Manji rezultat znači bolje prognoze.</span></details></div><div class="v" id="kBrier">–</div><div class="s" id="kBrierSub"></div></div>
     </section>
 
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="opps" aria-selected="true">Prilike<span class="n" id="nOpps">0</span></button>
+      <button class="tab" role="tab" data-tab="paper" aria-selected="false">Paper Trading</button>
       <button class="tab" role="tab" data-tab="trades" aria-selected="false">Nalozi<span class="n" id="nTrades">0</span></button>
       <button class="tab" role="tab" data-tab="acc" aria-selected="false">Točnost</button>
       <button class="tab" role="tab" data-tab="sys" aria-selected="false">Sustav</button>
@@ -276,9 +305,40 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
       <div class="list" id="oppList"><div class="skel"></div><div class="skel"></div></div>
     </section>
 
+
+    <section id="tab-paper" hidden>
+      <div class="paper-head">
+        <div><h2>Virtualni portfelj <span class="pill paper">PAPER</span></h2>
+          <p class="note">Poluautomatski: AI predlaže prilike, a virtualne naloge potvrđuješ ti. Nikad se ne šalju stvarni nalozi.</p>
+        </div>
+        <div class="paper-actions"><button class="btn sm" id="paperRefresh">Osvježi tržišne cijene</button><span class="paper-hint" id="paperUpdated">Cijene nisu osvježene</span></div>
+      </div>
+      <div class="paper-kpis" id="paperKpis"></div>
+      <div class="panel">
+        <h2>Vrijednost portfelja kroz vrijeme <details class="hint"><summary aria-label="Objašnjenje grafikona">?</summary><span>Graf prikazuje stvarno zabilježene snimke virtualnog portfelja od prve simulacije. Ne prikazuje izmišljenu povijest.</span></details></h2>
+        <div class="paper-chart" id="paperChart"></div>
+        <p class="note" id="paperValuationNote"></p>
+      </div>
+      <div class="panel">
+        <h2>Paper postavke <details class="hint"><summary aria-label="Objašnjenje postavki">?</summary><span>Početne konzervativne postavke simulacije; odvojene od limita stvarnog trgovanja.</span></details></h2>
+        <div class="paper-settings" id="paperSettings"></div>
+      </div>
+      <div class="panel">
+        <h2>Prijedlozi iz posljednjih analiza <details class="hint"><summary aria-label="Kako se biraju prijedlozi">?</summary><span>Prikazani su samo aktivni AI signali koji prolaze postavljena ograničenja rizika, prednosti i starosti analize. Nalog nastaje tek uz tvoju potvrdu i dodatnu provjeru cijene.</span></details></h2>
+        <div class="paper-proposals" id="paperSuggestions"></div>
+      </div>
+      <div class="paper-positions">
+        <h2>Otvorene pozicije <details class="hint"><summary aria-label="Što su otvorene pozicije">?</summary><span>Virtualno kupljene YES/NO dionice prije rješenja tržišta. Nerealizirani rezultat je procjena prema zadnjem dostupnom bidu, ne jamstvo cijene prodaje.</span></details></h2>
+        <div class="tbl-wrap"><table class="tbl" id="paperOpenTable"></table></div>
+      </div>
+      <h2>Povijest riješenih naloga <details class="hint"><summary aria-label="Što je realizirani rezultat">?</summary><span>Kad Polymarket službeno razriješi tržište i skeniranje zabilježi ishod, simulacija obračunava isplatu za DA/NE dionice i prenosi je u virtualno stanje novca.</span></details></h2>
+      <div class="tbl-wrap"><table class="tbl" id="paperHistoryTable"></table></div>
+      <p class="note">Ovo je zasebna virtualna evidencija; prethodni papirnati nalozi iz stare kartice „Nalozi” nisu automatski preneseni.</p>
+    </section>
+
     <section id="tab-trades" hidden>
       <div class="tbl-wrap"><table class="tbl" id="tradeTbl"></table></div>
-      <p class="note">Papirnati nalozi se ne šalju na Polymarket. Rezultat se računa kad se tržište riješi.</p>
+      <p class="note">Ovo je starija evidencija naloga. Novi virtualni portfelj, otvorene pozicije i P&L nalaze se u kartici Paper Trading.</p>
     </section>
 
     <section id="tab-acc" hidden>
@@ -310,7 +370,7 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
       <h2 id="bTitle">Potvrdi kupnju</h2>
       <p class="m-q" id="bQ"></p>
       <div class="field">
-        <label for="bUsd">Iznos (USD)</label>
+        <label for="bUsd">Iznos (USD)</label><details class="hint"><summary aria-label="Objašnjenje iznosa">?</summary><span>Koliko virtualnih USD želiš uložiti u ovaj paper nalog. Poslužitelj ponovno provjerava likvidnost, signal i ograničenja.</span></details>
         <input id="bUsd" type="number" min="1" step="0.01" inputmode="decimal" required>
       </div>
       <div id="bCalc"></div>
@@ -338,6 +398,9 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
   const pb = (x) => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1).replace('.', ',') + ' pb';
   const CAT = { economy: 'Ekonomija', politics: 'Politika', crypto: 'Kripto', sports: 'Sport', esports: 'Esport' };
   const RISK = { low: 'Nizak rizik', medium: 'Srednji rizik', high: 'Visok rizik' };
+  const tip = (msg) => '<details class="hint"><summary aria-label="Objašnjenje" title="Što znači ova stavka?">?</summary><span>' + esc(msg) + '</span></details>';
+  const tipLabel = (name, msg) => esc(name) + ' ' + tip(msg);
+
   const CONF = { low: 'niska', medium: 'srednja', high: 'visoka' };
   const rel = (iso) => {
     const d = (new Date(iso) - Date.now()) / 864e5;
@@ -356,7 +419,7 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
 
   let token = '';
   try { token = sessionStorage.getItem('pp_token') || ''; } catch {}
-  let markets = [], stats = null;
+  let markets = [], stats = null, paper = null;
   const ui = { risk: 'low', cat: '', sort: 'risk', onlySig: true, showDismissed: false };
   try { Object.assign(ui, JSON.parse(localStorage.getItem('pp_ui') || '{}')); } catch {}
   const saveUi = () => { try { localStorage.setItem('pp_ui', JSON.stringify(ui)); } catch {} };
@@ -398,8 +461,9 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
   // tabs
   document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
     document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === b));
-    ['opps', 'trades', 'acc', 'sys'].forEach((t) => $('#tab-' + t).hidden = t !== b.dataset.tab);
+    ['opps', 'paper', 'trades', 'acc', 'sys'].forEach((t) => $('#tab-' + t).hidden = t !== b.dataset.tab);
     if (b.dataset.tab === 'sys') loadSys();
+    if (b.dataset.tab === 'paper') renderPaper();
   });
 
   // filters
@@ -524,8 +588,8 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
 
   async function load() {
     try {
-      [markets, stats] = await Promise.all([api('markets'), api('stats')]);
-      renderHeader(); renderScan(); renderOpps(); renderTrades(); renderAcc();
+      [markets, stats, paper] = await Promise.all([api('markets'), api('stats'), api('paper')]);
+      renderHeader(); renderScan(); renderOpps(); renderTrades(); renderAcc(); renderPaper();
     } catch (e) { if (e.message !== '401') toast(e.message, true); }
   }
 
@@ -596,15 +660,15 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
     return `<div class="sig">
       <div class="act">Kupi <span class="${yes ? 'yes' : 'no'}">${yes ? 'DA' : 'NE'}</span> po ${cents(s.ask)}</div>
       <dl>
-        <dt>Procjena za ${yes ? 'DA' : 'NE'}</dt><dd>${pct(s.prob, 1)}</dd>
-        <dt>Prednost</dt><dd>${pb(s.edge)}</dd>
-        <dt>Očekivani povrat</dt><dd class="${s.ev > 0 ? 'pos' : ''}">${pct(s.ev)}</dd>
-        <dt>Predloženi ulog</dt><dd>${usd(s.stakeUsd)}</dd>
-        <dt>Isplata ako je točno</dt><dd>${usd(payout)}</dd>
+        <dt>${tipLabel('Procjena za ' + (yes ? 'DA' : 'NE'), 'Prilagođena vjerojatnost po AI analizi, uz konzervativno približavanje tržišnoj procjeni.')}</dt><dd>${pct(s.prob, 1)}</dd>
+        <dt>${tipLabel('Prednost', 'Razlika procijenjene vjerojatnosti i cijene kupnje, izražena u postotnim bodovima.')}</dt><dd>${pb(s.edge)}</dd>
+        <dt>${tipLabel('Očekivani povrat', 'Teorijski povrat po uloženom dolaru ako su AI procjene dobro kalibrirane; nije garantirana dobit.')}</dt><dd class="${s.ev > 0 ? 'pos' : ''}">${pct(s.ev)}</dd>
+        <dt>${tipLabel('Predloženi ulog', 'Veličina uloga iz konzervativne Kelly procjene i limita rizika; paper sustav dodatno provjerava dostupni virtualni kapital.')}</dt><dd>${usd(s.stakeUsd)}</dd>
+        <dt>${tipLabel('Isplata ako je točno', 'Procijenjena ukupna bruto isplata ako odabrana DA/NE strana pobijedi, bez naknada.')}</dt><dd>${usd(payout)}</dd>
       </dl>
       ${s.blocked ? `<div class="nosig">${esc(s.blocked)}</div>` : ''}
       <div class="row">
-        <button class="btn ${yes ? 'buy-yes' : 'buy-no'}" data-buy="${esc(m.id)}" ${s.blocked || m.status !== 'open' ? 'disabled' : ''}>Kupi ${usd(s.stakeUsd)}</button>
+        <button class="btn ${yes ? 'buy-yes' : 'buy-no'}" data-buy="${esc(m.id)}" ${s.blocked || m.status !== 'open' || (!stats.config.tradingEnabled && paper?.positions?.some(p=>String(p.marketId)===String(m.id))) ? 'disabled' : ''}>${stats.config.tradingEnabled ? 'Kupi' : paper?.positions?.some(p=>String(p.marketId)===String(m.id)) ? 'U paper portfelju' : 'Simuliraj'} ${usd(s.stakeUsd)}</button>
         <button class="btn" data-dismiss="${esc(m.id)}">${m.status === 'dismissed' ? 'Vrati' : 'Odbij'}</button>
       </div>
     </div>`;
@@ -659,6 +723,100 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
     $('#oppList').innerHTML = list.map(cardHtml).join('');
   }
 
+
+  // Paper Trading: sve cijene i novac potječu iz zaštićenog poslužiteljskog ledgera.
+  function renderPaper() {
+    if (!paper) return;
+    const k = paper.kpis, cfg = paper.config;
+    const statsDef = [
+      ['Vrijednost portfelja', usd(k.equity), 'Raspoloživ novac + vrijednost otvorenih virtualnih pozicija prema zadnjim dostupnim cijenama.', k.equity - cfg.startingCash],
+      ['Slobodni novac', usd(k.balance), 'Virtualni USD koji još nije uložen; ne uključuje vrijednost otvorenih pozicija.'],
+      ['Uloženo u otvorene', usd(k.investedOpen), 'Ukupni iznos virtualnog novca uloženog u još neriješena tržišta.'],
+      ['Otvorene pozicije', k.openCount, 'Broj trenutno otvorenih simuliranih naloga.'],
+      ['Nerealizirani P&L', usd(k.unrealizedPnl), 'Promjena procijenjene vrijednosti otvorenih pozicija u odnosu na ulog. Nije zaključena dobit.', k.unrealizedPnl],
+      ['Realizirani P&L', usd(k.realizedPnl), 'Dobit/gubitak na službeno riješenim tržištima; obračun se pojavljuje nakon skeniranja.', k.realizedPnl],
+      ['Uspješnost', k.winRate == null ? '–' : k.winRate.toFixed(1) + ' %', 'Postotak dobitnih među riješenim paper nalozima.'],
+      ['Danas uloženo', usd(k.dailySpent), 'Suma novih virtualnih naloga od početka UTC dana. Dnevni limit: ' + usd(cfg.maxDailyUsd) + '.'],
+    ];
+    $('#paperKpis').innerHTML = statsDef.map(([label, value, explanation, delta]) => `
+      <div class="paper-stat"><div class="stat-label">${tipLabel(label, explanation)}</div>
+      <div class="value ${delta > 0 ? 'pos' : delta < 0 ? 'neg' : ''}">${esc(value)}</div></div>`).join('');
+    const settings = [
+      ['Početni kapital', usd(cfg.startingCash), 'Iznos virtualnog novca na početku simulacije.'],
+      ['Maks. ulog', usd(cfg.maxStakeUsd), 'Gornji limit po virtualnom nalogu; dodatno se poštuje preporučeni AI ulog.'],
+      ['Dnevni limit', usd(cfg.maxDailyUsd), 'Najviše ukupnih novih virtualnih naloga unutar jednog UTC dana.'],
+      ['Minimalni edge', pct(cfg.minEdge), 'Minimalna razlika između prilagođene AI procjene i trenutačne cijene kupnje.'],
+      ['Rizik', 'nizak i srednji', 'Visokorizične analize se ne prihvaćaju u paper portfelj.'],
+      ['Način', 'poluautomatski', 'AI automatski pronalazi prijedloge, ali ne postavlja naloge bez tvog odobrenja.'],
+    ];
+    $('#paperSettings').innerHTML = settings.map(([l,v,h]) => '<span>' + tipLabel(l, h) + ': <b>' + esc(v) + '</b></span>').join('');
+    const open = paper.positions, done = paper.history;
+    const fmtDate = (d) => new Date(d).toLocaleString('hr-HR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+    const header = '<thead><tr><th>' + tipLabel('Tržište','Koji Polymarket događaj i koju stranu YES/NO je simulacija odabrala.') + '</th><th>' + tipLabel('Ulog','Virtualni USD uloženi prilikom otvaranja.') + '</th><th>' + tipLabel('Ulaz','Prosječna simulirana kupovna cijena iz orderbooka.') + '</th><th>' + tipLabel('Vrijednost','Broj dionica puta zadnji bid; bez ponude je privremeno prikazana troškovna osnovica.') + '</th><th>' + tipLabel('P&L','Vrijednost minus ulog, bez provizija.') + '</th><th>' + tipLabel('Status','Izvor i vrijeme posljednje cijene ili službeni ishod.') + '</th></tr></thead>';
+    $('#paperOpenTable').innerHTML = header + '<tbody>' + (open.length ? open.map(p => `<tr>
+      <td><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer">${esc(p.question)}</a><div class="meta">${p.side === 'YES' ? 'DA' : 'NE'} · ${fmtDate(p.openedAt)}</div></td>
+      <td>${usd(p.usd)}</td><td>${cents(p.entryPrice)}</td><td>${usd(p.currentValue)}</td>
+      <td class="${p.pnl > 0 ? 'pos' : p.pnl < 0 ? 'neg' : ''}">${usd(p.pnl)}</td>
+      <td>${p.valuation === 'bid' ? 'Bid ' + cents(p.markBid) + ' · ' + ago(p.markedAt) : 'Nema tržišne cijene · osnovica'}</td>
+    </tr>`).join('') : '<tr><td colspan="6" class="note">Nema otvorenih paper pozicija. Odaberi prijedlog i potvrdi simulaciju.</td></tr>') + '</tbody>';
+    $('#paperHistoryTable').innerHTML = header + '<tbody>' + (done.length ? done.map(p => `<tr>
+      <td><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer">${esc(p.question)}</a><div class="meta">${p.side === 'YES' ? 'DA' : 'NE'} · ${fmtDate(p.openedAt)}</div></td>
+      <td>${usd(p.usd)}</td><td>${cents(p.entryPrice)}</td><td>${usd(p.payout)}</td>
+      <td class="${p.pnl > 0 ? 'pos' : p.pnl < 0 ? 'neg' : ''}">${usd(p.pnl)}</td>
+      <td>${p.result === 'won' ? 'Dobitak' : 'Gubitak'}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="note">Još nema riješenih simuliranih naloga.</td></tr>') + '</tbody>';
+    const taken = new Set([...open, ...done].map(p => String(p.marketId)));
+    const options = markets.filter(m => m.status === 'open' && !m.resolved
+      && m.signal && !m.signal.blocked
+      && cfg.acceptedRisk.includes(m.risk?.level)
+      && m.signal.edge >= cfg.minEdge && m.signal.stakeUsd > 0
+      && !taken.has(String(m.id))
+      && Date.now() - Date.parse(m.analyzedAt) <= stats.config.oppMaxAgeHours * 3600_000
+      && Date.parse(m.endDate) > Date.now())
+      .sort((a,b) => b.signal.edge - a.signal.edge).slice(0,8);
+    $('#paperSuggestions').innerHTML = options.length ? options.map(m => `
+      <div class="paper-proposal"><div style="flex:1;min-width:230px"><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener noreferrer"><b>${esc(m.question)}</b></a>
+        <div class="meta">${m.signal.side === 'YES' ? 'DA' : 'NE'} · ${tipLabel('Prednost','Razlika AI procjene i cijene kupnje. Pozitivan edge nije jamstvo dobiti.')} ${pb(m.signal.edge)} ·
+        ${tipLabel('Rizik','Procjena rizika po likvidnosti, vremenu, izvorima i pouzdanosti.')} ${esc(RISK[m.risk.level])} · predloženo ${usd(m.signal.stakeUsd)}</div></div>
+      <button class="btn sm primary" data-paper="${esc(m.id)}">Potvrdi paper nalog</button></div>`).join('')
+      : '<p class="note">Nema novih prijedloga koji prolaze pravila. Nakon sljedećeg skeniranja mogu se pojaviti nove prilike.</p>';
+    const snapshots = paper.equityHistory;
+    if (snapshots.length < 2) {
+      $('#paperChart').innerHTML = '<div class="empty">Graf će se pojaviti nakon dvije zabilježene promjene portfelja.</div>';
+    } else {
+      const vals = snapshots.map(s => s.equity);
+      const min = Math.min(...vals) - 1, max = Math.max(...vals) + 1;
+      const points = snapshots.map((s,i) => {
+        const x = 12 + 776 * i / (snapshots.length - 1);
+        const y = 130 - 112 * (s.equity - min) / Math.max(1, max - min);
+        return x.toFixed(1) + ',' + y.toFixed(1);
+      }).join(' ');
+      $('#paperChart').innerHTML = '<svg viewBox="0 0 800 148" role="img" aria-label="Kretanje virtualne vrijednosti portfelja"><line x1="12" y1="130" x2="788" y2="130" stroke="var(--line)"/><polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" points="' + points + '"/></svg><div class="meta">' + esc(new Date(snapshots[0].at).toLocaleDateString('hr-HR')) + ' · ' + snapshots.length + ' snimki · ' + esc(new Date(snapshots[snapshots.length - 1].at).toLocaleString('hr-HR')) + '</div>';
+    }
+    $('#paperValuationNote').textContent = k.unpricedCount
+      ? 'Za ' + k.unpricedCount + ' otvorenih pozicija nemamo aktualni bid: procjena privremeno koristi ulaznu cijenu. Klikni „Osvježi tržišne cijene”.'
+      : 'Otvorene pozicije koriste posljednji dohvaćeni bid. Cijene i rezultati su procjene, bez stvarne likvidacije ili provizija.';
+    const marks = open.map(p=>p.markedAt).filter(Boolean).sort();
+    $('#paperUpdated').textContent = marks.length ? 'Najnovija tržišna cijena: ' + ago(marks[marks.length-1]) : 'Tržišne cijene još nisu osvježene';
+  }
+
+  $('#paperRefresh').onclick = async () => {
+    const b = $('#paperRefresh'); b.disabled = true;
+    try {
+      const r = await api('paper/refresh', {method:'POST'});
+      paper = r.portfolio; renderPaper();
+      toast('Osvježene cijene: ' + r.refreshed + (r.errors.length ? ' · dio cijena nije dostupan' : ''));
+    } catch (e) { toast(e.message, true); }
+    finally { b.disabled = false; }
+  };
+
+  $('#paperSuggestions').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-paper]');
+    if (!b) return;
+    const market = markets.find(m => String(m.id) === b.dataset.paper);
+    if (market) openBuyDialog(market, true);
+  });
+
   function renderTrades() {
     const t = stats.trades;
     if (!t.length) { $('#tradeTbl').innerHTML = '<tr><td class="note" style="text-align:center;padding:32px">Još nema naloga.</td></tr>'; return; }
@@ -705,8 +863,23 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
     } catch (e) { if (e.message !== '401') toast(e.message, true); }
   }
 
-  // kupnja / odbijanje
-  let buying = null;
+  // Kupnja / simulacija i odbijanje: Paper ide isključivo u odvojeni virtualni API.
+  let buying = null, paperBuying = false;
+  function openBuyDialog(market, simulated) {
+    buying = market; paperBuying = simulated;
+    if (!buying) return;
+    const s = buying.signal, c = stats.config;
+    $('#bTitle').textContent = simulated ? 'Potvrdi virtualni nalog' : 'Potvrdi stvarnu kupnju';
+    $('#bQ').textContent = buying.question + ' · ' + (s.side === 'YES' ? 'DA' : 'NE') + ' po ' + cents(s.ask);
+    const max = simulated ? Math.min(s.stakeUsd, paper.config.maxStakeUsd) : Math.min(s.stakeUsd, c.maxBetUsd);
+    $('#bUsd').value = Math.min(max, s.stakeUsd).toFixed(2);
+    $('#bUsd').max = String(max);
+    $('#bErr').textContent = '';
+    $('#bWarn').innerHTML = simulated
+      ? '<div class="info"><b>Samo simulacija.</b> Nema stvarne kupnje. Nalog će biti provjeren prema najnovijoj tržišnoj cijeni i iznos će se oduzeti samo od virtualnog novca.</div>'
+      : '<div class="warn"><b>Pravi novac.</b> Nalog se šalje Polymarketu. Provjeri iznos i cijenu prije potvrde.</div>';
+    calc(); $('#buyDlg').showModal();
+  }
   $('#oppList').addEventListener('click', async (e) => {
     const d = e.target.closest('[data-dismiss]');
     if (d) {
@@ -716,17 +889,9 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
     }
     const b = e.target.closest('[data-buy]');
     if (!b) return;
-    buying = markets.find((m) => m.id === b.dataset.buy);
-    if (!buying) return;
-    const s = buying.signal, c = stats.config;
-    $('#bTitle').textContent = `Kupi ${s.side === 'YES' ? 'DA' : 'NE'} po ${cents(s.ask)}`;
-    $('#bQ').textContent = buying.question;
-    $('#bUsd').value = s.stakeUsd.toFixed(2); $('#bUsd').max = c.maxBetUsd;
-    $('#bErr').textContent = '';
-    $('#bWarn').innerHTML = c.tradingEnabled
-      ? `<div class="warn"><b>Pravi novac.</b> Nalog se šalje na Polymarket. Ako se cijena u međuvremenu pomaknula više od ${pct(c.maxSlippage)}, kupnja se odbija.</div>`
-      : `<div class="info">Papirnati način: kupnja se samo bilježi radi mjerenja rezultata.</div>`;
-    calc(); $('#buyDlg').showModal();
+    const market = markets.find(m => String(m.id) === b.dataset.buy);
+    if (!market) return;
+    openBuyDialog(market, !stats.config.tradingEnabled);
   });
   function calc() {
     const s = buying.signal, v = Number($('#bUsd').value) || 0;
@@ -741,9 +906,9 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
     e.preventDefault();
     const ok = $('#bOk'); ok.disabled = true; $('#bErr').textContent = '';
     try {
-      const r = await api('execute', { method: 'POST', body: JSON.stringify({ id: buying.id, usd: Number($('#bUsd').value), confirm: true }) });
+      const r = await api(paperBuying ? 'paper/execute' : 'execute', { method: 'POST', body: JSON.stringify({ id: buying.id, usd: Number($('#bUsd').value), confirm: true }) });
       $('#buyDlg').close();
-      toast(r.trade.mode === 'live' ? `Nalog izvršen: ${usd(r.trade.usd)}` : `Zabilježeno (papirnato): ${usd(r.trade.usd)}`);
+      toast(paperBuying ? `Virtualni nalog potvrđen: ${usd(r.order.usd)}` : `Stvarni nalog izvršen: ${usd(r.trade.usd)}`);
       await load();
     } catch (err) { if (err.message !== '401') $('#bErr').textContent = err.message; }
     finally { ok.disabled = false; }
