@@ -79,10 +79,22 @@ test('odbija ako se cijena pomaknula', async () => {
   books.TY.asks = saved;
 });
 
+test('odbija neispravan iznos bez izvršenja kupnje', async () => {
+  for (const usd of [-5, 'not-a-number', 'Infinity', 0]) {
+    const res = await call('POST', 'execute', { id: '42', usd, confirm: true });
+    assert.equal(res.status, 400, `neispravan iznos: ${usd}`);
+  }
+});
+
 test('papirnata kupnja prolazi i poštuje limit', async () => {
-  const r = await call('POST', 'execute', { id: '42', usd: 50, confirm: true });
-  const j = await r.json();
-  assert.equal(r.status, 200, JSON.stringify(j));
+  const responses = await Promise.all([
+    call('POST', 'execute', { id: '42', usd: 50, confirm: true }),
+    call('POST', 'execute', { id: '42', usd: 50, confirm: true }),
+  ]);
+  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 400],
+    'samo jedna paralelna kupnja smije proći');
+  const accepted = responses.find((r) => r.status === 200);
+  const j = await accepted.json();
   assert.equal(j.trade.mode, 'paper');
   assert.equal(j.trade.usd, 5); // MAX_BET_USD
   const r2 = await call('POST', 'execute', { id: '42', confirm: true });
@@ -95,4 +107,97 @@ test('stats', async () => {
   assert.equal(s.trades.length, 1);
   assert.equal(s.config.tradingEnabled, false);
   assert.ok(!JSON.stringify(s).includes('sk-test'));
+});
+
+test('napredak skeniranja završava i sprema dijagnostiku', async () => {
+  const { getJSON } = await import('../lib/store.mjs');
+  const progress = await getJSON('meta/scanProgress');
+  assert.equal(progress.state, 'finished');
+  assert.ok(progress.finishedAt);
+  assert.ok(Number.isInteger(progress.analyzed));
+});
+
+test('pogreška API-ja tržišta završava kao dijagnosticirano skeniranje', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url.includes('gamma-api.polymarket.com/events')) throw new Error('simulirani prekid Polymarket API-ja');
+    return original(input, init);
+  };
+  try {
+    const log = await runScan({});
+    assert.match(log.errors.join(' '), /simulirani prekid/);
+    const { getJSON } = await import('../lib/store.mjs');
+    const progress = await getJSON('meta/scanProgress');
+    assert.equal(progress.state, 'error');
+    assert.match(progress.errors.join(' '), /simulirani prekid/);
+    assert.ok((await getJSON('meta/lastScan')).finishedAt);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('scan-status je zaštićen i vraća napredak bez tajni', async () => {
+  assert.equal((await call('GET', 'scan-status', null, 'kriva')).status, 401);
+  const response = await call('GET', 'scan-status');
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.ok(data.scanProgress);
+  assert.ok(data.lastScan);
+  assert.equal(JSON.stringify(data).includes('tajna123'), false);
+});
+
+test('Netlify 401 pokreće siguran inline fallback (najviše jedna analiza)', async () => {
+  const previous = globalThis.fetch;
+  const oldId = event[0].markets[0].id;
+  event[0].markets[0].id = 'preview-test-77';
+  globalThis.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url.includes('/.netlify/functions/scan-background')) return new Response(null, { status: 401 });
+    return previous(input, init);
+  };
+  try {
+    const response = await call('POST', 'scan');
+    assert.equal(response.status, 200, await response.clone().text());
+    const body = await response.json();
+    assert.equal(body.mode, 'inline');
+    assert.equal(body.ok, true);
+    assert.equal(body.scan.analyzed.length, 1, 'fallback mora spremiti jednu stvarnu mock analizu');
+    assert.match(body.message, /401\/403/);
+    const { getJSON } = await import('../lib/store.mjs');
+    assert.equal((await getJSON('meta/scanProgress')).state, 'finished');
+    assert.ok(await getJSON('market/preview-test-77'), 'nova analiza mora biti spremljena');
+    assert.equal((await getJSON('lock/scan-v2')).expiresAt, 0, 'CAS lease mora biti oslobođen');
+  } finally {
+    event[0].markets[0].id = oldId;
+    globalThis.fetch = previous;
+  }
+});
+
+test('ručno skeniranje dopušteno je i kada je SCAN_MODE inline', async () => {
+  const prior = process.env.SCAN_MODE;
+  process.env.SCAN_MODE = 'inline';
+  try {
+    const res = await call('POST', 'scan');
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).mode, 'inline');
+  } finally {
+    if (prior == null) delete process.env.SCAN_MODE;
+    else process.env.SCAN_MODE = prior;
+  }
+});
+
+test('preview nikada ne dopušta stvarne naloge', async () => {
+  const prev = process.env.CONTEXT;
+  process.env.CONTEXT = 'deploy-preview';
+  try {
+    const { executeApproved } = await import('../lib/trade.mjs');
+    await assert.rejects(
+      () => executeApproved('42', 5, { tradingEnabled: true }),
+      /samo u production kontekstu/,
+    );
+  } finally {
+    if (prev == null) delete process.env.CONTEXT;
+    else process.env.CONTEXT = prev;
+  }
 });

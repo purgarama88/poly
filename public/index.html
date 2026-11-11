@@ -71,6 +71,17 @@ button{font:inherit;cursor:pointer}
 .kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
 .pos{color:var(--yes)} .neg{color:var(--no)}
 
+.scan-monitor{margin:var(--s4) 0;padding:var(--s4);border:1px solid var(--line);border-radius:var(--r);background:var(--surface);display:grid;gap:var(--s2)}
+.scan-monitor-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
+.scan-monitor b{font-size:14px}.scan-monitor .countdown{font-variant-numeric:tabular-nums;font-size:20px;font-weight:700}
+.scan-monitor .track-progress{height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.scan-monitor .progress-fill{height:100%;background:var(--accent);width:0%;transition:width .25s}
+.scan-monitor .progress-fill.indeterminate{width:30%;animation:sh 1.5s infinite;background:linear-gradient(90deg,transparent,var(--accent),transparent);background-size:200%}
+.scan-monitor.running{border-color:var(--accent);background:var(--accent-soft)}
+.scan-monitor .scan-estimate{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.scan-monitor .scan-estimate strong{color:var(--ink)}
+.scan-monitor .scan-error{color:var(--no);font-size:13px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.scan-monitor .progress-fill{animation:none!important}}
 /* tabs */
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:var(--s4);overflow-x:auto}
 .tab{background:none;border:0;padding:12px 14px;color:var(--muted);font-weight:600;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
@@ -217,6 +228,13 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
 
   <main class="wrap">
     <h1 class="sr">Prognoza: prilike na Polymarketu</h1>
+    <section class="scan-monitor" aria-label="Status skeniranja" role="status" aria-live="polite">
+      <div class="scan-monitor-top"><b id="scanStatus">Provjeravam stanje skeniranja…</b><span id="scanTimer" class="countdown">–</span></div>
+      <div class="track-progress" aria-hidden="true"><div class="progress-fill" id="scanBar"></div></div>
+      <div class="scan-estimate"><span id="scanEtaLabel">Procijenjeno preostalo:</span> <strong id="scanEta">–</strong><span id="scanElapsed"> </span></div>
+      <div class="meta" id="scanDetail">Rezultati se osvježavaju automatski.</div>
+      <div class="scan-error" id="scanError" hidden></div>
+    </section>
     <section class="kpis" aria-label="Pregled">
       <div class="kpi"><div class="l">Aktivni signali</div><div class="v" id="kSignals">–</div><div class="s" id="kTracked"></div></div>
       <div class="kpi"><div class="l">Potrošeno danas</div><div class="v" id="kSpent">–</div><div class="s" id="kLimit"></div></div>
@@ -396,17 +414,118 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
   $('#onlySig').onchange = (e) => { ui.onlySig = e.target.checked; saveUi(); renderOpps(); };
   $('#showDismissed').onchange = (e) => { ui.showDismissed = e.target.checked; saveUi(); renderOpps(); };
 
+  let scanRequestedAt = null;
   $('#scanBtn').onclick = async () => {
     const b = $('#scanBtn'); b.disabled = true;
-    try { const r = await api('scan', { method: 'POST' }); toast(r.message); setTimeout(load, 90_000); }
-    catch (e) { toast(e.message, true); }
-    finally { setTimeout(() => (b.disabled = false), 5000); }
+    scanRequestedAt = Date.now();
+    try {
+      const r = await api('scan', { method: 'POST' });
+      toast(r.message);
+      if (r.mode === 'inline') scanRequestedAt = null;
+      await load();
+    } catch (e) {
+      scanRequestedAt = null;
+      toast(e.message, true);
+    } finally { b.disabled = false; }
   };
+
+  const duration = (ms) => {
+    const sec = Math.max(0, Math.floor(ms / 1000));
+    return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+  };
+  // Estimated remaining time, not a promise: an AI request may take longer
+  // than the observed average. An explicit deadline caps the active job.
+  function estimateScanRemaining(progress, now = Date.now()) {
+    if (!progress || progress.state !== 'running') return null;
+    const started = Date.parse(progress.startedAt);
+    if (!Number.isFinite(started)) return null;
+    const elapsed = Math.max(0, now - started);
+    const limit = Math.max(1, Number(progress.maxAnalyses) || 1);
+    const attempted = Math.max(0, Number(progress.attempted) || 0);
+    const deadlineMs = Math.max(1, Number(progress.deadlineMs) || 14 * 60_000);
+    if (elapsed >= deadlineMs) return null;
+    const done = Math.max(0, attempted - (String(progress.phase).startsWith('AI analiza') ? 1 : 0));
+    const expectedEach = done > 0 ? Math.max(30_000, elapsed / done) : 120_000;
+    const remainingWork = done > 0
+      ? Math.max(0, limit - done) * expectedEach
+      : Math.max(0, limit * expectedEach - elapsed);
+    // Return a bounded estimate; never show a hard deadline as certainty.
+    return Math.min(Math.max(0, deadlineMs - elapsed), remainingWork);
+  }
+
+  function renderScan() {
+    if (!stats) return;
+    const p = stats.scanProgress;
+    const active = p?.state === 'running' && Date.now() - new Date(p.updatedAt).getTime() < 16 * 60_000;
+    const stale = p?.state === 'running' && !active;
+    const justRequested = scanRequestedAt && Date.now() - scanRequestedAt < 25_000;
+    $('#scanBtn').disabled = Boolean(active || justRequested);
+    const last = stats.lastScan;
+    const err = $('#scanError');
+    err.hidden = true; err.textContent = '';
+    const bar = $('#scanBar');
+    const monitor = document.querySelector('.scan-monitor');
+    monitor.classList.toggle('running', Boolean(active || justRequested));
+    $('#scanEta').textContent = '–';
+    $('#scanElapsed').textContent = '';
+    $('#scanEtaLabel').textContent = 'Procijenjeno preostalo:';
+    bar.className = 'progress-fill';
+    bar.style.width = '0%';
+    if (active || justRequested) {
+      const start = active ? new Date(p.startedAt).getTime() : scanRequestedAt;
+      $('#scanStatus').textContent = active ? p.phase : 'Čekam početak skeniranja…';
+      $('#scanTimer').textContent = '● SKENIRANJE';
+      const elapsed = Date.now() - start;
+      $('#scanElapsed').textContent = '· proteklo ' + duration(elapsed);
+      const remaining = active ? estimateScanRemaining(p) : null;
+      $('#scanEta').textContent = remaining == null
+        ? 'računam procjenu…' : 'oko ' + duration(remaining);
+      const count = p?.analyzed || 0;
+      const total = p?.maxAnalyses || stats.config.maxAnalysesPerRun;
+      $('#scanDetail').textContent = active
+        ? `Obrađeno: ${p.attempted || 0} / najviše ${total} · uspješnih analiza: ${count}. Preostalo vrijeme je samo procjena.`
+        : 'Zahtjev je prihvaćen; čekam potvrdu početka od Netlify funkcije.';
+      const completed = Math.max(0, (p?.attempted || 0) - (String(p?.phase || '').startsWith('AI analiza') ? 1 : 0));
+      if (active && completed && total) bar.style.width = Math.min(95, completed / total * 100) + '%';
+      else bar.classList.add('indeterminate');
+      return;
+    }
+    scanRequestedAt = null;
+    if (stale) {
+      $('#scanStatus').textContent = 'Skeniranje se možda zaustavilo';
+      err.hidden = false; err.textContent = 'Nema novog statusa dulje od 16 min. Provjeri Netlify Functions logs.';
+    } else if (p?.state === 'error' || last?.errors?.length) {
+      $('#scanStatus').textContent = 'Zadnje skeniranje završilo je s greškama';
+      err.hidden = false;
+      err.textContent = (p?.errors?.length ? p.errors : last.errors).slice(0, 3).join(' | ');
+    } else if (last?.finishedAt) {
+      $('#scanStatus').textContent = 'Zadnje skeniranje završeno';
+    } else {
+      $('#scanStatus').textContent = 'Još nema uspješnog skeniranja';
+    }
+    $('#scanTimer').textContent = stale ? 'PREKID?' : p?.state === 'error' ? 'GREŠKA' : 'MIROVANJE';
+    $('#scanEtaLabel').textContent = 'Trajanje zadnjeg skeniranja:';
+    $('#scanEta').textContent = last?.finishedAt && last?.startedAt
+      ? duration(new Date(last.finishedAt) - new Date(last.startedAt)) : '–';
+    const next = last?.startedAt
+      ? new Date(new Date(last.startedAt).getTime() + stats.config.scanIntervalHours * 36e5)
+      : null;
+    const scanSummary = last?.finishedAt
+      ? `Zadnji pregled: ${last.candidates ?? 0} kandidata, ${last.analyzed?.length ?? 0} novih analiza. `
+      : 'Još nema izvršenog skeniranja. ';
+    $('#scanDetail').textContent = scanSummary
+      + (next ? 'Sljedeće automatsko skeniranje najranije ' + next.toLocaleString('hr-HR')
+        + ' (raspored se provjerava svakih 20 min).' : 'Automatski raspored provjerava se svakih 20 min.');
+    if (!stats.config.aiConfigured) {
+      err.hidden = false;
+      err.textContent = 'ANTHROPIC_API_KEY nije konfiguriran. Trenutni kod ne podržava OpenAI kao zamjenu.';
+    }
+  }
 
   async function load() {
     try {
       [markets, stats] = await Promise.all([api('markets'), api('stats')]);
-      renderHeader(); renderOpps(); renderTrades(); renderAcc();
+      renderHeader(); renderScan(); renderOpps(); renderTrades(); renderAcc();
     } catch (e) { if (e.message !== '401') toast(e.message, true); }
   }
 
@@ -534,7 +653,7 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
       return;
     }
     if (!list.length) {
-      $('#oppList').innerHTML = `<div class="empty"><h2>Nema prilika za ove filtre</h2>Prikaži i viši rizik ili isključi „Samo sa signalom“. Ako nema signala, sustav nije našao dovoljno veliku razliku, a to je u redu.</div>`;
+      $('#oppList').innerHTML = `<div class="empty"><h2>Nema prilika za ove filtre</h2>Analiziranih tržišta: ${markets.length}. Pokušaj „Svi” i isključi „Samo sa signalom” kako bi vidio sve analize. Ako nema signala, sustav možda nije pronašao dovoljnu prednost.</div>`;
       return;
     }
     $('#oppList').innerHTML = list.map(cardHtml).join('');
@@ -632,7 +751,29 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
 
   syncFilters();
   if (token) { $('#app').hidden = false; load(); } else showLogin();
-  setInterval(() => { if (token && !document.hidden) load(); }, 5 * 60_000);
+  setInterval(() => {
+    if (!token || document.hidden) return;
+    renderScan();
+  }, 1000);
+  let statusPolling = false;
+  let previousScanState = null;
+  async function pollScanStatus() {
+    if (!token || document.hidden || !stats || statusPolling) return;
+    statusPolling = true;
+    try {
+      const s = await api('scan-status');
+      stats.scanProgress = s.scanProgress;
+      stats.lastScan = s.lastScan;
+      renderScan();
+      const nowState = s.scanProgress?.state || null;
+      // Refresh the opportunity cards as soon as the scan completes.
+      if (previousScanState === 'running' && nowState && nowState !== 'running') await load();
+      previousScanState = nowState;
+    } catch (e) { if (e.message !== '401') console.warn('scan status poll:', e.message); }
+    finally { statusPolling = false; }
+  }
+  setInterval(pollScanStatus, 4_000);
+  setInterval(() => { if (token && !document.hidden) load(); }, 30_000);
 })();
 </script>
 </body>

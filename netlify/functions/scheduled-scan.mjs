@@ -2,7 +2,8 @@
 // U "background" načinu samo pokrene background funkciju kad prođe SCAN_INTERVAL_HOURS.
 // U "inline" načinu (ako plan nema background funkcije) analizira 1 tržište po pokretanju.
 import { getConfig } from '../../lib/config.mjs';
-import { getJSON, setJSON } from '../../lib/store.mjs';
+import { getJSON } from '../../lib/store.mjs';
+import { withLease } from '../../lib/lease.mjs';
 import { scanSecret } from '../../lib/auth.mjs';
 import { runScan } from '../../lib/scan.mjs';
 
@@ -14,11 +15,14 @@ export default async () => {
   }
 
   if (cfg.scanMode === 'inline') {
-    const lock = await getJSON('meta/scanLock');
-    if (lock && Date.now() - lock.at < 60_000) return;
-    await setJSON('meta/scanLock', { at: Date.now() });
-    const log = await runScan({ maxAnalyses: 1, deadlineMs: 26_000, analysisTimeoutMs: 20_000 });
-    console.log('inline scan', JSON.stringify(log));
+    try {
+      const log = await withLease('lock/scan-v2', 15 * 60_000, () =>
+        runScan({ maxAnalyses: 1, deadlineMs: 26_000, analysisTimeoutMs: 20_000, resolveExisting: false }));
+      console.log('inline scan', JSON.stringify(log));
+    } catch (e) {
+      if (e.message.includes('Druga operacija')) return;
+      throw e;
+    }
     return;
   }
 

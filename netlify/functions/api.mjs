@@ -5,6 +5,8 @@ import { getJSON, setJSON, listJSON, marketKey } from '../../lib/store.mjs';
 import { executeApproved, spentToday } from '../../lib/trade.mjs';
 import { brier } from '../../lib/risk.mjs';
 import { geoblockStatus } from '../../lib/polymarket.mjs';
+import { runScan } from '../../lib/scan.mjs';
+import { withLease } from '../../lib/lease.mjs';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
@@ -26,7 +28,7 @@ function tradePnl(t, marketsById) {
 }
 
 async function stats(cfg) {
-  const [markets, trades, lastScan] = await Promise.all([listJSON('market/'), listJSON('trade/'), getJSON('meta/lastScan')]);
+  const [markets, trades, lastScan, scanProgress] = await Promise.all([listJSON('market/'), listJSON('trade/'), getJSON('meta/lastScan'), getJSON('meta/scanProgress')]);
   const byId = new Map(markets.map((m) => [m.id, m]));
 
   const resolvedRows = markets
@@ -42,6 +44,7 @@ async function stats(cfg) {
   return {
     config: publicConfig(cfg),
     lastScan,
+    scanProgress,
     counts: {
       tracked: markets.length,
       open: markets.filter((m) => m.status === 'open').length,
@@ -83,18 +86,66 @@ export default async (req) => {
 
     if (req.method === 'GET' && route === 'stats') return json(await stats(cfg));
 
+    // Lightweight status endpoint: the dashboard polls while a scan is active.
+    // Never expose secrets or raw Authorization headers.
+    if (req.method === 'GET' && route === 'scan-status') {
+      const [scanProgress, lastScan] = await Promise.all([
+        getJSON('meta/scanProgress'), getJSON('meta/lastScan'),
+      ]);
+      return json({ scanProgress, lastScan, aiConfigured: Boolean(cfg.anthropicKey) });
+    }
+
     if (req.method === 'GET' && route === 'status') {
       return json({ config: publicConfig(cfg), geoblock: await geoblockStatus(), scanLog: (await getJSON('meta/scanLog')) || [] });
     }
 
     if (req.method === 'POST' && route === 'scan') {
-      const lock = await getJSON('meta/scanLock');
-      if (lock && Date.now() - lock.at < 15 * 60_000) return json({ ok: false, message: 'Skeniranje već radi.' }, 409);
-      if (cfg.scanMode === 'inline') return json({ ok: false, message: 'U inline načinu skeniranje radi automatski svakih 20 min.' }, 400);
-      const res = await fetch(`${url.origin}/.netlify/functions/scan-background`, {
-        method: 'POST', headers: { 'x-scan-secret': scanSecret(cfg) },
-      });
-      return json({ ok: res.status === 202 || res.ok, message: 'Skeniranje pokrenuto. Rezultati za nekoliko minuta.' });
+      if (!cfg.anthropicKey) return json({ error: 'Nedostaje ANTHROPIC_API_KEY. Trenutni AI modul koristi Anthropic.' }, 503);
+
+      // A signed-in user can run one bounded scan directly, avoiding a second
+      // HTTP request that may be blocked by Netlify's Deploy Preview protection.
+      // This uses the standard synchronous Functions time budget (under 60 s).
+      const runInline = async (reason) => {
+        try {
+          const scan = await withLease('lock/scan-v2', 15 * 60_000, () =>
+            runScan({ maxAnalyses: 1, deadlineMs: 45_000,
+              analysisTimeoutMs: 35_000, resolveExisting: false }));
+          if (scan.errors.length) {
+            return json({ error: 'Skeniranje završilo s greškama: ' + scan.errors.slice(0, 2).join(' | '), scan, mode: 'inline' }, 502);
+          }
+          return json({
+            ok: true, mode: 'inline', scan,
+            message: reason === 'blocked'
+              ? 'Netlify je odbio background pokretanje (401/403), pa je izvršena jedna ograničena analiza.'
+              : 'Ručno skeniranje završeno. Analizirano: ' + scan.analyzed.length + '.',
+          });
+        } catch (e) {
+          if (e.message.includes('Druga operacija')) {
+            return json({ error: 'Skeniranje je već u tijeku.', running: true }, 409);
+          }
+          throw e;
+        }
+      };
+      if (cfg.scanMode === 'inline') return runInline('inline');
+
+      let res;
+      try {
+        res = await fetch(`${url.origin}/.netlify/functions/scan-background`, {
+          method: 'POST',
+          headers: { 'x-scan-secret': scanSecret(cfg) },
+          signal: AbortSignal.timeout(8000),
+        });
+      } catch (error) {
+        return json({ error: 'Pokretanje background funkcije nije dostupno: ' + error.message + '. Provjeri Netlify Functions logs.' }, 502);
+      }
+      if (res.status === 401 || res.status === 403) {
+        console.warn('Background scan access denied:', res.status, '- using authenticated inline fallback');
+        return runInline('blocked');
+      }
+      if (!res.ok && res.status !== 202) {
+        return json({ error: 'Netlify nije prihvatio skeniranje (HTTP ' + res.status + '). Provjeri Functions logs.' }, 502);
+      }
+      return json({ ok: true, mode: 'background', message: 'Skeniranje pokrenuto. Status i rezultati osvježavaju se automatski.' });
     }
 
     if (req.method === 'POST' && route === 'dismiss') {
