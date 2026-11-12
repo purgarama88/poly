@@ -758,17 +758,17 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
     const paperIds = new Set([...(paper?.positions || []), ...(paper?.history || [])].map(x => String(x.marketId)));
     $('#demoMarkets').innerHTML = list.map(m => {
       const solved = m.resolved?.outcome;
-      return \`<div class="demo-card">
-        <b>\${esc(m.question)}</b>
-        <span class="meta">\${esc(CAT[m.category] || m.category)} · \${esc(RISK[m.risk?.level] || 'Bez rizika')}
-          · \${solved ? 'Ishod: ' + (solved === 'yes' ? 'DA' : 'NE') : paperIds.has(String(m.id)) ? 'Virtualni nalog postavljen' : 'Nije riješeno'}</span>
+      return `<div class="demo-card">
+        <b>${esc(m.question)}</b>
+        <span class="meta">${esc(CAT[m.category] || m.category)} · ${esc(RISK[m.risk?.level] || 'Bez rizika')}
+          · ${solved ? 'Ishod: ' + (solved === 'yes' ? 'DA' : 'NE') : paperIds.has(String(m.id)) ? 'Virtualni nalog postavljen' : 'Nije riješeno'}</span>
         <div class="demo-controls">
-          <button class="btn sm" data-demo-move="\${esc(m.id)}" \${solved ? 'disabled' : ''}>Pomakni cijenu</button>
-          <button class="btn sm" data-demo-resolve="\${esc(m.id)}" data-outcome="yes" \${solved ? 'disabled' : ''}>Ishod DA</button>
-          <button class="btn sm" data-demo-resolve="\${esc(m.id)}" data-outcome="no" \${solved ? 'disabled' : ''}>Ishod NE</button>
-          \${tip('Pomakni cijenu mijenja isključivo simulirani orderbook; osvježavaju se virtualni P&L i graf. Ishod DA/NE konačno rješava testno tržište.')}
+          <button class="btn sm" data-demo-move="${esc(m.id)}" ${solved ? 'disabled' : ''}>Pomakni cijenu</button>
+          <button class="btn sm" data-demo-resolve="${esc(m.id)}" data-outcome="yes" ${solved ? 'disabled' : ''}>Ishod DA</button>
+          <button class="btn sm" data-demo-resolve="${esc(m.id)}" data-outcome="no" ${solved ? 'disabled' : ''}>Ishod NE</button>
+          ${tip('Pomakni cijenu mijenja isključivo simulirani orderbook; osvježavaju se virtualni P&L i graf. Ishod DA/NE konačno rješava testno tržište.')}
         </div>
-      </div>\`;
+      </div>`;
     }).join('');
   }
 
