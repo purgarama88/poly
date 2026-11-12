@@ -1,0 +1,8 @@
+# Lokalni Node/Netlify artefakti i privatna konfiguracija
+node_modules/
+.netlify/
+.env
+.env.*
+!.env.example
+.poly-demo/
+*.log
