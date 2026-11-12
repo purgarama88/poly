@@ -8,6 +8,7 @@ import { geoblockStatus } from '../../lib/polymarket.mjs';
 import { runScan } from '../../lib/scan.mjs';
 import { withLease } from '../../lib/lease.mjs';
 import { getPaperPortfolio, placePaperOrder, refreshPaperQuotes } from '../../lib/paper.mjs';
+import { demoRequested, assertDemoLocal, seedDemo, resetDemo, resolveDemo, moveDemo } from '../../lib/demo.mjs';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
@@ -76,10 +77,29 @@ export default async (req) => {
   const url = new URL(req.url);
   const route = url.pathname.replace(/^\/api\/?/, '');
 
+  // Fail closed: never run demo against production, preview or remote Blobs.
+  if (demoRequested()) {
+    try { assertDemoLocal(req.url); }
+    catch (e) { return json({ error: e.message }, 403); }
+  }
   if (!cfg.dashboardPassword) return json({ error: 'DASHBOARD_PASSWORD nije postavljen u Netlify postavkama.' }, 503);
   if (!isAuthorized(req, cfg)) return json({ error: 'Neispravna lozinka' }, 401);
 
   try {
+    if (demoRequested()) await seedDemo();
+
+    if (req.method === 'POST' && route === 'demo/reset') {
+      return json({ ok: true, ...(await resetDemo()), message: 'Demo podaci i virtualni nalozi resetirani.' });
+    }
+    if (req.method === 'POST' && route === 'demo/resolve') {
+      const { id, outcome } = await req.json();
+      return json({ ok: true, ...(await resolveDemo(String(id), outcome)) });
+    }
+    if (req.method === 'POST' && route === 'demo/move') {
+      const { id } = await req.json();
+      return json({ ok: true, ...(await moveDemo(String(id))) });
+    }
+
     // Paper Trading je potpuno odvojen od stvarnih Polymarket naloga.
     if (req.method === 'GET' && route === 'paper') return json(await getPaperPortfolio());
     if (req.method === 'POST' && route === 'paper/execute') {
@@ -107,10 +127,11 @@ export default async (req) => {
     }
 
     if (req.method === 'GET' && route === 'status') {
-      return json({ config: publicConfig(cfg), geoblock: await geoblockStatus(), scanLog: (await getJSON('meta/scanLog')) || [] });
+      return json({ config: publicConfig(cfg), geoblock: demoRequested() ? { error: 'Demo Mode: nema mrežne provjere lokacije.' } : await geoblockStatus(), scanLog: (await getJSON('meta/scanLog')) || [] });
     }
 
     if (req.method === 'POST' && route === 'scan') {
+      if (demoRequested()) return json({ ok: true, mode: 'demo', message: 'Demo podaci su učitani; nijedan vanjski API nije pozvan.' });
       if (!cfg.anthropicKey) return json({ error: 'Nedostaje ANTHROPIC_API_KEY. Trenutni AI modul koristi Anthropic.' }, 503);
 
       // A signed-in user can run one bounded scan directly, avoiding a second
@@ -169,6 +190,7 @@ export default async (req) => {
     }
 
     if (req.method === 'POST' && route === 'execute') {
+      if (demoRequested()) return json({ error: 'Stvarni i stari nalozi nisu dostupni u Demo Modeu. Koristi Paper Trading.' }, 403);
       const { id, usd, confirm } = await req.json();
       if (confirm !== true) return json({ error: 'Potrebna je potvrda.' }, 400);
       const trade = await executeApproved(String(id), usd, cfg);
