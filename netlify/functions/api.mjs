@@ -8,7 +8,9 @@ import { geoblockStatus } from '../../lib/polymarket.mjs';
 import { runScan } from '../../lib/scan.mjs';
 import { withLease } from '../../lib/lease.mjs';
 import { getPaperPortfolio, placePaperOrder, refreshPaperQuotes } from '../../lib/paper.mjs';
-import { demoRequested, assertDemoLocal, seedDemo, resetDemo, resolveDemo, moveDemo } from '../../lib/demo.mjs';
+import { demoRequested, seedDemo, resetDemo, resolveDemo, moveDemo } from '../../lib/demo.mjs';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
@@ -77,11 +79,6 @@ export default async (req) => {
   const url = new URL(req.url);
   const route = url.pathname.replace(/^\/api\/?/, '');
 
-  // Fail closed: never run demo against production, preview or remote Blobs.
-  if (demoRequested()) {
-    try { assertDemoLocal(req.url); }
-    catch (e) { return json({ error: e.message }, 403); }
-  }
   if (!cfg.dashboardPassword) return json({ error: 'DASHBOARD_PASSWORD nije postavljen u Netlify postavkama.' }, 503);
   if (!isAuthorized(req, cfg)) return json({ error: 'Neispravna lozinka' }, 401);
 
@@ -123,7 +120,7 @@ export default async (req) => {
       const [scanProgress, lastScan] = await Promise.all([
         getJSON('meta/scanProgress'), getJSON('meta/lastScan'),
       ]);
-      return json({ scanProgress, lastScan, aiConfigured: Boolean(cfg.anthropicKey) });
+      return json({ scanProgress, lastScan, aiConfigured: Boolean(cfg.openaiKey) });
     }
 
     if (req.method === 'GET' && route === 'status') {
@@ -132,7 +129,7 @@ export default async (req) => {
 
     if (req.method === 'POST' && route === 'scan') {
       if (demoRequested()) return json({ ok: true, mode: 'demo', message: 'Demo podaci su učitani; nijedan vanjski API nije pozvan.' });
-      if (!cfg.anthropicKey) return json({ error: 'Nedostaje ANTHROPIC_API_KEY. Trenutni AI modul koristi Anthropic.' }, 503);
+      if (!cfg.openaiKey) return json({ error: 'Nedostaje OPENAI_API_KEY. Dodaj OpenAI API ključ za AI analizu.' }, 503);
 
       // A signed-in user can run one bounded scan directly, avoiding a second
       // HTTP request that may be blocked by Netlify's Deploy Preview protection.
@@ -159,6 +156,17 @@ export default async (req) => {
         }
       };
       if (cfg.scanMode === 'inline') return runInline('inline');
+
+      // Netlify Dev enforces a 30-second function timeout and does not run
+      // background functions the same way as a deployed site. In local mode,
+      // use a detached worker and a shared file store so the dashboard can
+      // continue polling after this HTTP function returns.
+      if (cfg.scanMode === 'local-background') {
+        const worker = fileURLToPath(new URL('../../lib/local-scan-worker.mjs', import.meta.url));
+        spawn(process.execPath, [worker], { detached: true, stdio: 'ignore', env: process.env }).unref();
+        return json({ ok: true, mode: 'local-background',
+          message: 'Lokalno skeniranje pokrenuto. Status i rezultati osvježavaju se automatski.' });
+      }
 
       let res;
       try {

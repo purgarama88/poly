@@ -11,7 +11,7 @@
 ## Testiranje u Netlify Deploy Previewu
 1. U *Project configuration → Environment variables* postavi vrijednosti **za Deploy Previews** i *Functions* scope:
    - `DASHBOARD_PASSWORD` — jaka lozinka (nikad ne stavljati u GitHub ili chat).
-   - `ANTHROPIC_API_KEY` — trenutačni modul analize koristi samo Anthropic.
+   - `OPENAI_API_KEY` — ključ za OpenAI Responses API i web pretraživanje.
    - `TRADING_ENABLED=false`.
 2. Pokreni novi Deploy Preview; u Functions provjeri jesu li `api` i `scan-background` objavljene.
 3. Prijavi se u preview lozinkom koja vrijedi za Deploy Previews.

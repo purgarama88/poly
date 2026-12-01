@@ -11,8 +11,8 @@ import { demoRequested } from '../../lib/demo.mjs';
 export default async () => {
   if (demoRequested()) return;
   const cfg = getConfig();
-  if (!cfg.dashboardPassword || !cfg.anthropicKey) {
-    console.log('Preskačem: DASHBOARD_PASSWORD ili ANTHROPIC_API_KEY nisu postavljeni');
+  if (!cfg.dashboardPassword || !cfg.openaiKey) {
+    console.log('Preskačem: DASHBOARD_PASSWORD ili OPENAI_API_KEY nisu postavljeni');
     return;
   }
 

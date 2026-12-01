@@ -11,7 +11,7 @@ delete process.env.DEPLOY_ID;
 delete process.env.CONTEXT;
 
 const { default: api } = await import('../netlify/functions/api.mjs');
-const { getJSON } = await import('../lib/store.mjs');
+const { getJSON, configuredStoreName } = await import('../lib/store.mjs');
 const { runScan } = await import('../lib/scan.mjs');
 const { executeApproved } = await import('../lib/trade.mjs');
 const { analyzeMarket } = await import('../lib/analyze.mjs');
@@ -41,10 +41,10 @@ const post = async (route, data) => {
   return res.json();
 };
 
-test('demo se smije aktivirati samo lokalno i nikad ne otvara wallet', async () => {
+test('demo radi i na online originu bez walleta ili vanjskih poziva', async () => {
   assert.equal(demoLocal(), true);
   assert.equal((await request('GET', 'stats', null, 'wrong')).status, 401);
-  assert.equal((await request('GET', 'stats', null, 'local-demo-only', 'https://example.netlify.app')).status, 403);
+  assert.equal((await request('GET', 'stats', null, 'local-demo-only', 'https://example.netlify.app')).status, 200);
   const stats = await get('stats');
   assert.equal(stats.config.demoMode, true);
   assert.equal(stats.config.tradingEnabled, false, 'čak i kada je TRADING_ENABLED=true');
@@ -120,14 +120,30 @@ test('reset obnavlja tržišta i briše lokalnu demo povijest', async () => {
   assert.equal(external, 0);
 });
 
-test('aktivacija zahtijeva lokalnu memoriju, izvorne API rute tada nisu dostupne', async () => {
+test('online demo ostaje aktivan i izvan lokalnog runtimea', async () => {
   const old = process.env.LOCAL_MEMORY_STORE;
+  const context = process.env.CONTEXT;
   process.env.LOCAL_MEMORY_STORE = '0';
+  process.env.CONTEXT = 'production';
   try {
     assert.equal(demoLocal(), false);
-    assert.equal((await request('GET', 'stats')).status, 403);
+    assert.equal((await request('GET', 'stats', null, 'local-demo-only', 'https://example.netlify.app')).status, 200);
     assert.equal(external, 0);
-  } finally { process.env.LOCAL_MEMORY_STORE = old; }
+  } finally {
+    process.env.LOCAL_MEMORY_STORE = old;
+    if (context == null) delete process.env.CONTEXT;
+    else process.env.CONTEXT = context;
+  }
+});
+
+test('demo i produkcija imaju odvojene persistent store namespaceove', () => {
+  assert.equal(configuredStoreName(), 'polypredict-demo');
+  process.env.DEMO_STORE_NAME = 'custom-demo-store';
+  assert.equal(configuredStoreName(), 'custom-demo-store');
+  process.env.DEMO_MODE = 'false';
+  assert.equal(configuredStoreName(), 'polypredict');
+  process.env.DEMO_MODE = 'true';
+  delete process.env.DEMO_STORE_NAME;
 });
 
 test('demo dashboard ima oznaku, kontrole, tooltipe i ispravan JavaScript', () => {
