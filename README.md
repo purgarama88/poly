@@ -46,12 +46,10 @@ Netlify → *Site configuration → Environment variables*. Nakon svake promjene
 | Varijabla | Obavezno | Opis |
 |---|---|---|
 | `DASHBOARD_PASSWORD` | da | Lozinka za dashboard. Dugačka i jedinstvena, jer tko je zna, može odobravati kupnje. |
-| `ANTHROPIC_API_KEY` | jedan od dva | Ključ s console.anthropic.com |
-| `OPENAI_API_KEY` | jedan od dva | Ključ s platform.openai.com |
-| `AI_PROVIDER` | ne | `auto` (zadano: Anthropic ako postoji, inače OpenAI), `anthropic` ili `openai` |
-| `CLAUDE_MODEL` | ne | Zadano `claude-sonnet-5-5` |
+| `OPENAI_API_KEY` | da za AI | Ključ s platform.openai.com |
 | `OPENAI_MODEL` | ne | Zadano `gpt-5`. Model mora podržavati web_search alat. |
 | `TRADING_ENABLED` | ne | `false` (zadano) = papirnato. `true` = pravi nalozi. |
+| `PAPER_ALLOW_HIGH_RISK` | ne | `false` (zadano); lokalno `true` dopušta simulaciju high-risk tržišta. Ne uključuje live trading. |
 | `POLY_PRIVATE_KEY` | za live | Privatni ključ novčanika (vidi dolje) |
 | `POLY_FUNDER_ADDRESS` | za live | Adresa Polymarket novčanika s USDC-om |
 | `POLY_SIGNATURE_TYPE` | za live | `1` = račun preko e-maila, `2` = MetaMask/browser novčanik, `0` = običan EOA |
@@ -63,7 +61,7 @@ Netlify → *Site configuration → Environment variables*. Nakon svake promjene
 | `CATEGORIES` | ne | Zadano `economy,politics,crypto,sports,esports` |
 | `MAX_ANALYSES_PER_RUN` | ne | AI analiza po skeniranju (zadano 6) |
 | `SCAN_INTERVAL_HOURS` | ne | Razmak između skeniranja (zadano 4) |
-| `SCAN_MODE` | ne | `background` (zadano) ili `inline` (vidi dolje) |
+| `SCAN_MODE` | ne | `background` (zadano), `inline` ili `local-background` za Netlify Dev |
 
 Ostale postavke (filtri volumena, likvidnosti, cijene i roka) nalaze se u `lib/config.mjs`.
 
@@ -79,10 +77,11 @@ Provjeri i Polymarketove uvjete korištenja za Hrvatsku.
 
 Skeniranje koristi background funkciju (do 15 min), jer jedna AI analiza s pretraživanjem traje 20–60 s.
 Ako tvoj Netlify plan nema background funkcije, postavi `SCAN_MODE=inline`. Sustav će tada svakih 20 minuta analizirati jedno tržište, uz kraće vrijeme i manje pretraga.
+Za lokalni Netlify Dev postavi `SCAN_MODE=local-background` i `LOCAL_FILE_STORE=1`: zaseban lokalni worker nastavlja skeniranje nakon HTTP odgovora, a dashboard čita iste rezultate bez prekida nakon 30 sekundi.
 
-## AI: Anthropic ili OpenAI
+## AI: OpenAI
 
-Dovoljan je jedan ključ. Ako upišeš oba, koristi se Anthropic, osim ako ne postaviš `AI_PROVIDER=openai`.
+Sustav koristi OpenAI Responses API s web pretraživanjem ograničenim na pouzdane domene.
 Kod OpenAI-ja sustav pokušava ograničiti pretraživanje na pouzdane domene. Ako API to ne prihvati, pretražuje bez ograničenja, ali u procjenu i dalje ulaze samo izvori s popisa pouzdanih domena.
 Koji se AI trenutno koristi vidiš u dashboardu pod **Sustav → AI model**.
 
@@ -119,3 +118,7 @@ Testovi provjeravaju izračune i cijeli tok (skeniranje → signal → odbijanje
 ## Važno
 
 Ovo je alat za odlučivanje, ne garancija zarade. Tržišta predviđanja su učinkovita, a većina sudionika dugoročno ne pobjeđuje tržište. Ulaži samo iznos koji si spreman izgubiti.
+
+## Demo deploy
+
+Za javni demo postavi `DEMO_MODE=true`, `TRADING_ENABLED=false` i zaseban `DEMO_STORE_NAME` na odvojenom Netlify siteu. Nemoj postaviti wallet klju�eve ni `OPENAI_API_KEY`: Demo Mode ih ne koristi i blokira stvarne Polymarket, AI i trading pozive. Detaljni koraci su u [docs/LOCAL_DEMO.md](docs/LOCAL_DEMO.md).

@@ -6,11 +6,13 @@ import { getJSON } from '../../lib/store.mjs';
 import { withLease } from '../../lib/lease.mjs';
 import { scanSecret } from '../../lib/auth.mjs';
 import { runScan } from '../../lib/scan.mjs';
+import { demoRequested } from '../../lib/demo.mjs';
 
 export default async () => {
+  if (demoRequested()) return;
   const cfg = getConfig();
-  if (!cfg.dashboardPassword || !cfg.anthropicKey) {
-    console.log('Preskačem: DASHBOARD_PASSWORD ili ANTHROPIC_API_KEY nisu postavljeni');
+  if (!cfg.dashboardPassword || !cfg.openaiKey) {
+    console.log('Preskačem: DASHBOARD_PASSWORD ili OPENAI_API_KEY nisu postavljeni');
     return;
   }
 

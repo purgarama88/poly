@@ -570,7 +570,7 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
       const rows = [
         ['Način', c.tradingEnabled ? 'Uživo (pravi novac)' : 'Papirnato'],
         ['Novčanik povezan', c.walletConfigured ? 'Da' : 'Ne'],
-        ['AI model', c.aiConfigured ? c.model : 'Nije postavljen AI ključ (ANTHROPIC_API_KEY ili OPENAI_API_KEY)'],
+        ['AI model', c.aiConfigured ? c.model : 'Nije postavljen OPENAI_API_KEY'],
         ['Bankroll / maks. po okladi / dnevno', `${usd(c.bankrollUsd)} / ${usd(c.maxBetUsd)} / ${usd(c.dailyLimitUsd)}`],
         ['Min. prednost / dopušteni pomak cijene', `${pct(c.minEdge)} / ${pct(c.maxSlippage)}`],
         ['Kategorije', c.categories.map((x) => CAT[x] || x).join(', ')],

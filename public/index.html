@@ -196,6 +196,16 @@ details.more[open] summary::before{transform:rotate(45deg)}
 .kv span:first-child{color:var(--muted)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
 
+
+.demo-banner{margin:14px 0 0;padding:12px 16px;border:1px solid var(--accent);background:var(--accent-soft);border-radius:var(--r);display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--ink);font-size:13px}
+.demo-banner strong{color:var(--accent)}.demo-panel{border:1px solid var(--accent);background:var(--accent-soft);border-radius:var(--r);padding:16px;margin:0 0 20px}
+.demo-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.demo-card{padding:12px;border-radius:9px;background:var(--surface);border:1px solid var(--line);display:grid;gap:8px}
+.demo-card b{font-size:13px}.demo-card .meta{font-size:12px}
+.demo-controls .btn{white-space:normal}
+@media(max-width:750px){.demo-grid{grid-template-columns:1fr}}
+
 /* login */
 .login{min-height:100vh;display:grid;place-items:center;padding:var(--s4)}
 .login form{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:var(--s6);box-shadow:var(--shadow)}
@@ -256,6 +266,10 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
 
   <main class="wrap">
     <h1 class="sr">Prognoza: prilike na Polymarketu</h1>
+    <div id="demoBanner" class="demo-banner" hidden>
+      <strong>LOKALNI DEMO MODE</strong> · Sve analize i tržišta su izmišljeni. Nema poziva Anthropic ili Polymarket API-jima i nema stvarnih naloga.
+      <details class="hint"><summary aria-label="O Demo Modeu">?</summary><span>Ova funkcionalnost radi isključivo na localhostu uz DEMO_MODE=true i LOCAL_MEMORY_STORE=1. Stanje je privremeno i briše se nakon gašenja lokalnog procesa.</span></details>
+    </div>
     <section class="scan-monitor" aria-label="Status skeniranja" role="status" aria-live="polite">
       <div class="scan-monitor-top"><b id="scanStatus">Provjeravam stanje skeniranja…</b><span id="scanTimer" class="countdown">–</span></div>
       <div class="track-progress" aria-hidden="true"><div class="progress-fill" id="scanBar"></div></div>
@@ -307,6 +321,16 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
 
 
     <section id="tab-paper" hidden>
+      <div class="demo-panel" id="demoPanel" hidden>
+        <div class="paper-head">
+          <div><h2>Demo laboratorij</h2><p class="note">Izmišljena tržišta i sintetički AI signali za testiranje virtualnih naloga, promjene cijene i rezultata.</p></div>
+          <div class="demo-controls"><button class="btn sm" id="demoReset">Resetiraj demo</button>
+            <details class="hint"><summary aria-label="Što radi reset">?</summary><span>Trajno briše sve lokalne demo naloge, graf i rezultate te vraća šest početnih tržišta. Ne dira Netlify podatke.</span></details>
+          </div>
+        </div>
+        <p class="note">1. Potvrdi virtualni nalog u prijedlozima. 2. Promijeni cijenu i osvježi portfelj. 3. Odredi ishod DA/NE te usporedi realizirani P&L.</p>
+        <div class="demo-grid" id="demoMarkets"></div>
+      </div>
       <div class="paper-head">
         <div><h2>Virtualni portfelj <span class="pill paper">PAPER</span></h2>
           <p class="note">Poluautomatski: AI predlaže prilike, a virtualne naloge potvrđuješ ti. Nikad se ne šalju stvarni nalozi.</p>
@@ -582,7 +606,7 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
         + ' (raspored se provjerava svakih 20 min).' : 'Automatski raspored provjerava se svakih 20 min.');
     if (!stats.config.aiConfigured) {
       err.hidden = false;
-      err.textContent = 'ANTHROPIC_API_KEY nije konfiguriran. Trenutni kod ne podržava OpenAI kao zamjenu.';
+      err.textContent = 'OPENAI_API_KEY nije konfiguriran. Dodaj OpenAI API ključ u lokalni .env.';
     }
   }
 
@@ -597,7 +621,10 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
     const c = stats.config;
     const m = $('#mode');
     m.className = 'pill ' + (c.tradingEnabled ? 'live' : 'paper');
-    m.innerHTML = '<span class="dot"></span>' + (c.tradingEnabled ? 'UŽIVO' : 'PAPIRNATO');
+    m.innerHTML = '<span class="dot"></span>' + (c.demoMode ? 'DEMO — LOKALNO' : c.tradingEnabled ? 'UŽIVO' : 'PAPIRNATO');
+    $('#demoBanner').hidden = !c.demoMode;
+    $('#demoPanel').hidden = !c.demoMode;
+    $('#scanBtn').textContent = c.demoMode ? 'Demo podaci' : 'Skeniraj sada';
     m.title = c.tradingEnabled ? 'Kupnje se šalju na Polymarket pravim novcem' : 'Kupnje se samo bilježe (TRADING_ENABLED=false)';
     $('#lastScan').textContent = 'Zadnje skeniranje: ' + ago(stats.lastScan?.finishedAt || stats.lastScan?.startedAt);
     $('#kSignals').textContent = stats.counts.signals;
@@ -724,9 +751,64 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
   }
 
 
+
+  function renderDemoPanel() {
+    if (!stats?.config?.demoMode) return;
+    const list = markets.filter(m => String(m.id).startsWith('demo-'));
+    const paperIds = new Set([...(paper?.positions || []), ...(paper?.history || [])].map(x => String(x.marketId)));
+    $('#demoMarkets').innerHTML = list.map(m => {
+      const solved = m.resolved?.outcome;
+      return `<div class="demo-card">
+        <b>${esc(m.question)}</b>
+        <span class="meta">${esc(CAT[m.category] || m.category)} · ${esc(RISK[m.risk?.level] || 'Bez rizika')}
+          · ${solved ? 'Ishod: ' + (solved === 'yes' ? 'DA' : 'NE') : paperIds.has(String(m.id)) ? 'Virtualni nalog postavljen' : 'Nije riješeno'}</span>
+        <div class="demo-controls">
+          <button class="btn sm" data-demo-move="${esc(m.id)}" ${solved ? 'disabled' : ''}>Pomakni cijenu</button>
+          <button class="btn sm" data-demo-resolve="${esc(m.id)}" data-outcome="yes" ${solved ? 'disabled' : ''}>Ishod DA</button>
+          <button class="btn sm" data-demo-resolve="${esc(m.id)}" data-outcome="no" ${solved ? 'disabled' : ''}>Ishod NE</button>
+          ${tip('Pomakni cijenu mijenja isključivo simulirani orderbook; osvježavaju se virtualni P&L i graf. Ishod DA/NE konačno rješava testno tržište.')}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  $('#demoMarkets').addEventListener('click', async e => {
+    const move = e.target.closest('[data-demo-move]');
+    const settle = e.target.closest('[data-demo-resolve]');
+    const btn = move || settle;
+    if (!btn || !stats?.config?.demoMode) return;
+    btn.disabled = true;
+    try {
+      if (move) {
+        await api('demo/move', { method:'POST', body:JSON.stringify({id:move.dataset.demoMove}) });
+        await api('paper/refresh', { method:'POST' });
+        toast('Simulirana cijena promijenjena — osvježen virtualni P&L.');
+      } else {
+        await api('demo/resolve', { method:'POST',
+          body:JSON.stringify({id:settle.dataset.demoResolve, outcome:settle.dataset.outcome}) });
+        await api('paper/refresh', { method:'POST' });
+        toast('Testno tržište riješeno; P&L obračunat.');
+      }
+      await load();
+    } catch (err) { toast(err.message, true); }
+    finally { btn.disabled = false; }
+  });
+
+  $('#demoReset').onclick = async () => {
+    if (!stats?.config?.demoMode || !confirm('Resetirati sve lokalne DEMO naloge, cijene i rezultate?')) return;
+    const btn = $('#demoReset'); btn.disabled = true;
+    try {
+      await api('demo/reset', { method:'POST' });
+      await load();
+      toast('Demo resetiran. Prikazano je šest novih testnih tržišta.');
+    } catch(err) { toast(err.message, true); }
+    finally { btn.disabled = false; }
+  };
+
   // Paper Trading: sve cijene i novac potječu iz zaštićenog poslužiteljskog ledgera.
   function renderPaper() {
     if (!paper) return;
+    renderDemoPanel();
     const k = paper.kpis, cfg = paper.config;
     const statsDef = [
       ['Vrijednost portfelja', usd(k.equity), 'Raspoloživ novac + vrijednost otvorenih virtualnih pozicija prema zadnjim dostupnim cijenama.', k.equity - cfg.startingCash],
@@ -847,7 +929,7 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
       const rows = [
         ['Način', c.tradingEnabled ? 'Uživo (pravi novac)' : 'Papirnato'],
         ['Novčanik povezan', c.walletConfigured ? 'Da' : 'Ne'],
-        ['AI model', c.aiConfigured ? c.model : 'Nije postavljen ANTHROPIC_API_KEY'],
+        ['AI model', c.aiConfigured ? c.model : 'Nije postavljen OPENAI_API_KEY'],
         ['Bankroll / maks. po okladi / dnevno', `${usd(c.bankrollUsd)} / ${usd(c.maxBetUsd)} / ${usd(c.dailyLimitUsd)}`],
         ['Min. prednost / dopušteni pomak cijene', `${pct(c.minEdge)} / ${pct(c.maxSlippage)}`],
         ['Kategorije', c.categories.map((x) => CAT[x] || x).join(', ')],
@@ -922,6 +1004,7 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
   }, 1000);
   let statusPolling = false;
   let previousScanState = null;
+  let previousScanAnalyzed = null;
   async function pollScanStatus() {
     if (!token || document.hidden || !stats || statusPolling) return;
     statusPolling = true;
@@ -931,9 +1014,17 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
       stats.lastScan = s.lastScan;
       renderScan();
       const nowState = s.scanProgress?.state || null;
-      // Refresh the opportunity cards as soon as the scan completes.
-      if (previousScanState === 'running' && nowState && nowState !== 'running') await load();
+      const analyzed = s.scanProgress?.analyzed ?? null;
+      const newAnalysisFinished = nowState === 'running'
+        && previousScanAnalyzed !== null
+        && analyzed !== previousScanAnalyzed;
+      const scanStarted = nowState === 'running' && previousScanState !== 'running';
+      // Refresh cards while the scan is running, immediately after each
+      // completed analysis is persisted, and once more when the scan ends.
+      if (scanStarted || newAnalysisFinished
+        || (previousScanState === 'running' && nowState && nowState !== 'running')) await load();
       previousScanState = nowState;
+      previousScanAnalyzed = analyzed;
     } catch (e) { if (e.message !== '401') console.warn('scan status poll:', e.message); }
     finally { statusPolling = false; }
   }

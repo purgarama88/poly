@@ -9,7 +9,6 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.6.0",
     "@netlify/blobs": "^11.1.7",
     "@polymarket/clob-client": "^5.8.1",
     "viem": "^2.46.3"

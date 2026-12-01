@@ -4,8 +4,10 @@ import { withLease } from '../../lib/lease.mjs';
 import { scanSecret } from '../../lib/auth.mjs';
 import { runScan } from '../../lib/scan.mjs';
 import { timingSafeEqual } from 'node:crypto';
+import { demoRequested } from '../../lib/demo.mjs';
 
 export default async (req) => {
+  if (demoRequested()) return;
   const cfg = getConfig();
   const given = Buffer.from(req.headers.get('x-scan-secret') || '');
   const expected = Buffer.from(scanSecret(cfg));

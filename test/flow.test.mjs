@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.LOCAL_MEMORY_STORE = '1';
 process.env.DASHBOARD_PASSWORD = 'tajna123';
-process.env.ANTHROPIC_API_KEY = 'sk-test';
+process.env.OPENAI_API_KEY = 'sk-test';
 process.env.CATEGORIES = 'economy';
 process.env.TRADING_ENABLED = 'false';
 
@@ -23,6 +23,13 @@ globalThis.fetch = async (input, init) => {
   const ok = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'content-type': 'application/json' } });
   if (url.includes('gamma-api.polymarket.com/events')) return ok(event);
   if (url.includes('clob.polymarket.com/book')) return ok(books[new URL(url).searchParams.get('token_id')]);
+  if (url.includes('api.openai.com/v1/responses')) {
+    anthropicCalls++;
+    const body = JSON.parse(init.body);
+    assert.ok(!JSON.stringify(body.input).includes('0.40'), 'cijena tržišta ne smije ići modelu');
+    assert.ok(body.tools[0].filters.allowed_domains.includes('federalreserve.gov'));
+    return ok({ id: 'resp', model: body.model, output_text: '{"probability_yes":0.70,"confidence":"high","base_rate":"x","reasoning_hr":"Fed signalizira povećanje.","key_factors":["inflacija"],"resolution_risk":"low","sources":[{"title":"Fed","url":"https://www.federalreserve.gov/x"},{"title":"Reuters","url":"https://www.reuters.com/y"}]}', output: [{ type: 'web_search_call' }], usage: { input_tokens: 1000, output_tokens: 300 } });
+  }
   if (url.includes('api.anthropic.com')) {
     anthropicCalls++;
     const body = JSON.parse(init.body);

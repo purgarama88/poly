@@ -4,7 +4,7 @@ import { analyzeMarket, inaccessibleDomains, trustedDomains } from '../lib/analy
 import { scanErrorMessage } from '../lib/scan.mjs';
 
 const errorText = `400 {"type":"error","error":{"type":"invalid_request_error","message":"The following domains are not accessible to our user agent: ['reuters.com', 'bbc.com', 'ft.com']"}}`;
-const cfg = { anthropicKey: 'mock-key', model: 'claude-sonnet-5-5', maxSearchesPerMarket: 2 };
+const cfg = { openaiKey: 'mock-key', model: 'gpt-5', maxSearchesPerMarket: 2 };
 const market = { category: 'economy', question: 'Will a policy pass?', eventTitle: 'Policy', endDate: '2027-01-01', description: 'Resolves YES if law passes.' };
 
 test('prepoznaje isključivo Anthropic 400 sa službenim popisom odbijenih domena', () => {
@@ -19,9 +19,9 @@ test('Anthropic 400: uklanja samo odbijene domene, ponavlja pretraživanje i spr
   let calls = 0;
   globalThis.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input.url;
-    assert.ok(url.includes('api.anthropic.com'));
+    assert.ok(url.includes('api.openai.com'));
     const body = JSON.parse(init.body);
-    const list = body.tools[0].allowed_domains;
+    const list = body.tools[0].filters.allowed_domains;
     assert.ok(Array.isArray(list) && list.length, 'svaki pokušaj mora zadržati allowlistu');
     assert.ok(list.includes('federalreserve.gov'));
     calls++;
@@ -62,7 +62,7 @@ test('ne uklanja allowlistu ni kada Anthropic odbije sve dopuštene izvore', asy
   globalThis.fetch = async (input, init) => {
     calls++;
     const body = JSON.parse(init.body);
-    assert.ok(body.tools[0].allowed_domains?.length);
+    assert.ok(body.tools[0].filters.allowed_domains?.length);
     const rejected = all.map(d => "'" + d + "'").join(', ');
     return new Response(JSON.stringify({
       type: 'error', error: { type: 'invalid_request_error',

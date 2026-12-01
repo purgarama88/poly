@@ -8,6 +8,9 @@ import { geoblockStatus } from '../../lib/polymarket.mjs';
 import { runScan } from '../../lib/scan.mjs';
 import { withLease } from '../../lib/lease.mjs';
 import { getPaperPortfolio, placePaperOrder, refreshPaperQuotes } from '../../lib/paper.mjs';
+import { demoRequested, seedDemo, resetDemo, resolveDemo, moveDemo } from '../../lib/demo.mjs';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
@@ -80,6 +83,20 @@ export default async (req) => {
   if (!isAuthorized(req, cfg)) return json({ error: 'Neispravna lozinka' }, 401);
 
   try {
+    if (demoRequested()) await seedDemo();
+
+    if (req.method === 'POST' && route === 'demo/reset') {
+      return json({ ok: true, ...(await resetDemo()), message: 'Demo podaci i virtualni nalozi resetirani.' });
+    }
+    if (req.method === 'POST' && route === 'demo/resolve') {
+      const { id, outcome } = await req.json();
+      return json({ ok: true, ...(await resolveDemo(String(id), outcome)) });
+    }
+    if (req.method === 'POST' && route === 'demo/move') {
+      const { id } = await req.json();
+      return json({ ok: true, ...(await moveDemo(String(id))) });
+    }
+
     // Paper Trading je potpuno odvojen od stvarnih Polymarket naloga.
     if (req.method === 'GET' && route === 'paper') return json(await getPaperPortfolio());
     if (req.method === 'POST' && route === 'paper/execute') {
@@ -103,15 +120,16 @@ export default async (req) => {
       const [scanProgress, lastScan] = await Promise.all([
         getJSON('meta/scanProgress'), getJSON('meta/lastScan'),
       ]);
-      return json({ scanProgress, lastScan, aiConfigured: Boolean(cfg.anthropicKey) });
+      return json({ scanProgress, lastScan, aiConfigured: Boolean(cfg.openaiKey) });
     }
 
     if (req.method === 'GET' && route === 'status') {
-      return json({ config: publicConfig(cfg), geoblock: await geoblockStatus(), scanLog: (await getJSON('meta/scanLog')) || [] });
+      return json({ config: publicConfig(cfg), geoblock: demoRequested() ? { error: 'Demo Mode: nema mrežne provjere lokacije.' } : await geoblockStatus(), scanLog: (await getJSON('meta/scanLog')) || [] });
     }
 
     if (req.method === 'POST' && route === 'scan') {
-      if (!cfg.anthropicKey) return json({ error: 'Nedostaje ANTHROPIC_API_KEY. Trenutni AI modul koristi Anthropic.' }, 503);
+      if (demoRequested()) return json({ ok: true, mode: 'demo', message: 'Demo podaci su učitani; nijedan vanjski API nije pozvan.' });
+      if (!cfg.openaiKey) return json({ error: 'Nedostaje OPENAI_API_KEY. Dodaj OpenAI API ključ za AI analizu.' }, 503);
 
       // A signed-in user can run one bounded scan directly, avoiding a second
       // HTTP request that may be blocked by Netlify's Deploy Preview protection.
@@ -138,6 +156,17 @@ export default async (req) => {
         }
       };
       if (cfg.scanMode === 'inline') return runInline('inline');
+
+      // Netlify Dev enforces a 30-second function timeout and does not run
+      // background functions the same way as a deployed site. In local mode,
+      // use a detached worker and a shared file store so the dashboard can
+      // continue polling after this HTTP function returns.
+      if (cfg.scanMode === 'local-background') {
+        const worker = fileURLToPath(new URL('../../lib/local-scan-worker.mjs', import.meta.url));
+        spawn(process.execPath, [worker], { detached: true, stdio: 'ignore', env: process.env }).unref();
+        return json({ ok: true, mode: 'local-background',
+          message: 'Lokalno skeniranje pokrenuto. Status i rezultati osvježavaju se automatski.' });
+      }
 
       let res;
       try {
@@ -169,6 +198,7 @@ export default async (req) => {
     }
 
     if (req.method === 'POST' && route === 'execute') {
+      if (demoRequested()) return json({ error: 'Stvarni i stari nalozi nisu dostupni u Demo Modeu. Koristi Paper Trading.' }, 403);
       const { id, usd, confirm } = await req.json();
       if (confirm !== true) return json({ error: 'Potrebna je potvrda.' }, 400);
       const trade = await executeApproved(String(id), usd, cfg);
