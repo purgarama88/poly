@@ -146,7 +146,9 @@ export default async (req) => {
             ok: true, mode: 'inline', scan,
             message: reason === 'blocked'
               ? 'Netlify je odbio background pokretanje (401/403), pa je izvršena jedna ograničena analiza.'
-              : 'Ručno skeniranje završeno. Analizirano: ' + scan.analyzed.length + '.',
+              : scan.analyzed.length
+                ? 'Ručno skeniranje završeno. Analizirano: ' + scan.analyzed.length + '.'
+                : 'Nema novih analiza; prikazani su postojeći rezultati.',
           });
         } catch (e) {
           if (e.message.includes('Druga operacija')) {

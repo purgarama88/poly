@@ -599,7 +599,9 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
       ? new Date(new Date(last.startedAt).getTime() + stats.config.scanIntervalHours * 36e5)
       : null;
     const scanSummary = last?.finishedAt
-      ? `Zadnji pregled: ${last.candidates ?? 0} kandidata, ${last.analyzed?.length ?? 0} novih analiza. `
+      ? (last.analyzed?.length
+        ? `Zadnji pregled: ${last.candidates ?? 0} kandidata, ${last.analyzed.length} novih analiza. `
+        : `Zadnji pregled: ${last.candidates ?? 0} kandidata, nema novih analiza. Prikazani su postojeći rezultati. `)
       : 'Još nema izvršenog skeniranja. ';
     $('#scanDetail').textContent = scanSummary
       + (next ? 'Sljedeće automatsko skeniranje najranije ' + next.toLocaleString('hr-HR')

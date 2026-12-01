@@ -16,6 +16,10 @@ test('dashboard prikazuje status i preostalo vrijeme', () => {
   assert.match(html, /● SKENIRANJE/);
 });
 
+test('dashboard zadržava postojeće rezultate kada skeniranje nema novih analiza', () => {
+  assert.match(html, /nema novih analiza\. Prikazani su postojeći rezultati\./);
+});
+
 test('ETA se smanjuje za aktivno skeniranje', () => {
   const startedAt = new Date(0).toISOString();
   const p = { state: 'running', phase: 'AI analiza 1', startedAt, maxAnalyses: 6, deadlineMs: 840000, attempted: 1 };
