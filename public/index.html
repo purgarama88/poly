@@ -739,7 +739,18 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
   }
 
   function renderOpps() {
-    const list = visibleMarkets();
+    let list = visibleMarkets();
+    // Ako je zadnje skeniranje dodalo 0 novih analiza, postojeće analize ipak
+    // moraju ostati vidljive. Zadani filter "Samo sa signalom" inače može
+    // sakriti sve spremljene analize koje nemaju dovoljno velik edge.
+    let showingExistingFallback = false;
+    if (!list.length) {
+      const existing = markets.filter((m) => m.analysis && m.status !== 'bought' && !m.resolved);
+      if (existing.length) {
+        list = existing;
+        showingExistingFallback = true;
+      }
+    }
     $('#nOpps').textContent = markets.filter((m) => m.status === 'open' && m.signal && !m.signal.blocked && !m.resolved).length;
     if (!markets.length) {
       $('#oppList').innerHTML = `<div class="empty"><h2>Još nema analiza</h2>Klikni „Skeniraj sada“ ili pričekaj automatsko skeniranje. Prva analiza traje nekoliko minuta.</div>`;
@@ -749,7 +760,9 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
       $('#oppList').innerHTML = `<div class="empty"><h2>Nema prilika za ove filtre</h2>Analiziranih tržišta: ${markets.length}. Pokušaj „Svi” i isključi „Samo sa signalom” kako bi vidio sve analize. Ako nema signala, sustav možda nije pronašao dovoljnu prednost.</div>`;
       return;
     }
-    $('#oppList').innerHTML = list.map(cardHtml).join('');
+    $('#oppList').innerHTML = (showingExistingFallback
+      ? '<div class="note">Filteri trenutno ne daju prilike sa signalom; prikazane su postojeće analize.</div>'
+      : '') + list.map(cardHtml).join('');
   }
 
 
