@@ -380,6 +380,7 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
 
     <section id="tab-sys" hidden>
       <div class="panel"><h2>Postavke</h2><div id="cfgList"></div>
+        <div class="row" style="margin-top:16px;align-items:center"><button class="btn" id="liveToggle" type="button">Provjera live načina…</button><span class="note" id="liveToggleNote">Live trgovanje je zaključano dok ga ručno ne uključiš.</span></div>
         <p class="note">Postavke se mijenjaju u Netlifyju: Site configuration → Environment variables, nakon čega treba ponovo deployati.</p></div>
       <div class="panel"><h2>Pristup s lokacije servera</h2><div id="geo" class="note">Provjeravam…</div></div>
       <div class="panel"><h2>Zadnja skeniranja</h2><div class="tbl-wrap"><table class="tbl" id="scanTbl"></table></div></div>
@@ -941,6 +942,30 @@ footer{color:var(--muted);font-size:12px;padding:var(--s6) 0;text-align:center}
     try {
       const s = await api('status');
       const c = s.config;
+      const liveToggle = $('#liveToggle');
+      const liveToggleNote = $('#liveToggleNote');
+      if (liveToggle) {
+        liveToggle.disabled = !c.liveTradingAvailable;
+        liveToggle.textContent = c.tradingEnabled ? 'Isključi live trading' : 'Uključi live trading';
+        liveToggleNote.textContent = !c.liveTradingAvailable
+          ? 'Live način nije spreman: postavi TRADING_ENABLED=true i wallet varijable na serveru.'
+          : c.tradingEnabled
+            ? `Live način je uključen do ${new Date(c.liveTradingExpiresAt).toLocaleTimeString('hr-HR')}.`
+            : 'Live način je isključen. Uključivanje traje najviše 30 minuta.';
+        liveToggle.onclick = async () => {
+          if (c.tradingEnabled) {
+            await api('live/disarm', { method: 'POST' });
+            toast('Live trading je isključen.');
+          } else if (confirm('Uključiti stvarno trgovanje? Sljedeća potvrđena kupnja može potrošiti pravi novac.')) {
+            try {
+              await api('live/arm', { method: 'POST' });
+              toast('Live trading je uključen na 30 minuta.');
+            } catch (e) { toast(e.message, true); }
+          }
+          await load();
+          await loadSys();
+        };
+      }
       const rows = [
         ['Način', c.tradingEnabled ? 'Uživo (pravi novac)' : 'Papirnato'],
         ['Novčanik povezan', c.walletConfigured ? 'Da' : 'Ne'],

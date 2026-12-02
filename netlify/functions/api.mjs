@@ -9,6 +9,7 @@ import { runScan } from '../../lib/scan.mjs';
 import { withLease } from '../../lib/lease.mjs';
 import { getPaperPortfolio, placePaperOrder, refreshPaperQuotes } from '../../lib/paper.mjs';
 import { demoRequested, seedDemo, resetDemo, resolveDemo, moveDemo } from '../../lib/demo.mjs';
+import { liveTradingState, armLiveTrading, disarmLiveTrading, liveArmDurationMinutes } from '../../lib/live-control.mjs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -32,7 +33,7 @@ function tradePnl(t, marketsById) {
 }
 
 async function stats(cfg) {
-  const [markets, trades, lastScan, scanProgress] = await Promise.all([listJSON('market/'), listJSON('trade/'), getJSON('meta/lastScan'), getJSON('meta/scanProgress')]);
+  const [markets, trades, lastScan, scanProgress, live] = await Promise.all([listJSON('market/'), listJSON('trade/'), getJSON('meta/lastScan'), getJSON('meta/scanProgress'), liveTradingState(cfg)]);
   const byId = new Map(markets.map((m) => [m.id, m]));
 
   const resolvedRows = markets
@@ -46,7 +47,7 @@ async function stats(cfg) {
   const sum = (mode, key) => tradeRows.filter((t) => t.mode === mode && t.pnl != null).reduce((s, t) => s + t[key], 0);
 
   return {
-    config: publicConfig(cfg),
+    config: { ...publicConfig(cfg), tradingEnabled: live.enabled, liveTradingAvailable: live.available, liveTradingExpiresAt: live.expiresAt, liveArmDurationMinutes },
     lastScan,
     scanProgress,
     counts: {
@@ -124,8 +125,13 @@ export default async (req) => {
     }
 
     if (req.method === 'GET' && route === 'status') {
-      return json({ config: publicConfig(cfg), geoblock: demoRequested() ? { error: 'Demo Mode: nema mrežne provjere lokacije.' } : await geoblockStatus(), scanLog: (await getJSON('meta/scanLog')) || [] });
+      const live = await liveTradingState(cfg);
+      return json({ config: { ...publicConfig(cfg), tradingEnabled: live.enabled, liveTradingAvailable: live.available, liveTradingExpiresAt: live.expiresAt, liveArmDurationMinutes }, geoblock: demoRequested() ? { error: 'Demo Mode: nema mrežne provjere lokacije.' } : await geoblockStatus(), scanLog: (await getJSON('meta/scanLog')) || [] });
     }
+
+    if (req.method === 'GET' && route === 'live/status') return json(await liveTradingState(cfg));
+    if (req.method === 'POST' && route === 'live/arm') return json(await armLiveTrading(cfg));
+    if (req.method === 'POST' && route === 'live/disarm') return json(await disarmLiveTrading());
 
     if (req.method === 'POST' && route === 'scan') {
       if (demoRequested()) return json({ ok: true, mode: 'demo', message: 'Demo podaci su učitani; nijedan vanjski API nije pozvan.' });
@@ -200,6 +206,9 @@ export default async (req) => {
     }
 
     if (req.method === 'POST' && route === 'execute') {
+      const live = await liveTradingState(cfg);
+      if (cfg.tradingEnabled && process.env.CONTEXT === 'production' && !live.enabled) return json({ error: 'Live trading is not armed. Enable it in the app and confirm the warning.' }, 403);
+
       if (demoRequested()) return json({ error: 'Stvarni i stari nalozi nisu dostupni u Demo Modeu. Koristi Paper Trading.' }, 403);
       const { id, usd, confirm } = await req.json();
       if (confirm !== true) return json({ error: 'Potrebna je potvrda.' }, 400);
